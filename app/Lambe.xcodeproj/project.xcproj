@@ -53,7 +53,6 @@
                 },
               ],
             },
-            { "path": "Gemma.svg", "target-membership": [ "Lambe/resources" ] },
             { "path": "Icon.png", "target-membership": [ "Lambe/resources" ] },
             { "path": "Licenses.txt", "target-membership": [ "Lambe/resources" ] },
             { "path": "Style.css", "target-membership": [ "Lambe/resources" ] },

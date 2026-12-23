@@ -9,7 +9,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let controller = window?.contentViewController as? ViewController, controller.downloader.isBusy else { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = "Модель ещё скачивается"
-        alert.informativeText = "Если закрыть Lambë, загрузку придётся начать заново."
+        alert.informativeText = "Если закрыть Lambe, загрузку придётся начать заново."
         alert.addButton(withTitle: "Продолжить загрузку")
         alert.addButton(withTitle: "Закрыть")
         if alert.runModal() == .alertSecondButtonReturn { return .terminateNow }

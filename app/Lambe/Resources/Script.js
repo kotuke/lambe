@@ -6,8 +6,8 @@ const MEMORY_FOR_12B = 16 * 2 ** 30;
 
 const SAFARI = {
     true: 'Расширение включено.',
-    false: 'Расширение выключено. Включите Lambë: Settings → Extensions.',
-    null: 'Включите Lambë: Settings → Extensions.',
+    false: 'Расширение выключено. Включите Lambe: Settings → Extensions.',
+    null: 'Включите Lambe: Settings → Extensions.',
 };
 
 function renderChrome({ installed, connected, failed }) {

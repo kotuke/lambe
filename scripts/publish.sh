@@ -22,9 +22,9 @@ else
   node --test test/markup.test.mjs test/store.test.mjs >/dev/null || fail "Тесты не прошли: node --test test/markup.test.mjs test/store.test.mjs"
   node test/chrome.mjs || fail "Проверка в Chrome не прошла."
   NOTARY_PROFILE="${NOTARY_PROFILE:-kotuke-notary}" scripts/release.sh
-  gh release create "v$version" "build/release/Lambe-$version.dmg" --target "$(git rev-parse HEAD)" --title "Lambë $version" --notes "$notes
+  gh release create "v$version" "build/release/Lambe-$version.dmg" --target "$(git rev-parse HEAD)" --title "Lambe $version" --notes "$notes
 
-**Установка:** скачайте \`Lambe-$version.dmg\` и перетащите Lambë в Applications. Нужны Mac с Apple Silicon и macOS 15.4 или новее."
+**Установка:** скачайте \`Lambe-$version.dmg\` и перетащите Lambe в Applications. Нужны Mac с Apple Silicon и macOS 15.4 или новее."
   git fetch -q origin --tags
 fi
 

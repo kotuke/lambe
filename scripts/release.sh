@@ -1,5 +1,5 @@
 #!/bin/bash
-# Собирает Lambë для других Mac: build/release/Lambe-<версия>.dmg.
+# Собирает Lambe для других Mac: build/release/Lambe-<версия>.dmg.
 # NOTARY_PROFILE=<профиль notarytool> scripts/release.sh — ещё и заверяет у Apple.
 # Без NOTARY_PROFILE получается проба: на чужом Mac macOS её заблокирует.
 set -euo pipefail
@@ -32,7 +32,7 @@ if [ -n "${NOTARY_PROFILE:-}" ]; then
 fi
 
 ln -s /Applications "$out/dmg/Applications"
-hdiutil create -quiet -volname Lambë -srcfolder "$out/dmg" -format UDZO "$dmg"
+hdiutil create -quiet -volname Lambe -srcfolder "$out/dmg" -format UDZO "$dmg"
 codesign --sign "Developer ID Application" --timestamp "$dmg"
 
 if [ -n "${NOTARY_PROFILE:-}" ]; then

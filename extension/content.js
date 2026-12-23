@@ -505,7 +505,7 @@
   }
 
   function fail(error) {
-    console.warn('Lambë:', error);
+    console.warn('Lambe:', error);
     state = 'error';
     session++;
     mutations.disconnect();
@@ -514,8 +514,8 @@
     for (const unit of [...units]) if (!unit.applied) dissolve(unit);
     showProgress();
     showPanel({
-      model: 'Модель не скачана. Откройте приложение Lambë и скачайте её',
-      host: 'Chrome не подключён. Откройте приложение Lambë и нажмите «Подключить»',
+      model: 'Модель не скачана. Откройте приложение Lambe и скачайте её',
+      host: 'Chrome не подключён. Откройте приложение Lambe и нажмите «Подключить»',
     }[error?.error] ?? 'Не удалось перевести. Нажмите кнопку ещё раз', { timeout: 12000 });
   }
 
@@ -621,7 +621,7 @@
           .switch:hover { background: #48484a; }
         }
       </style>
-      <section aria-label="Lambë">
+      <section aria-label="Lambe">
         <header>
           <svg class="ring" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" pathLength="100"/></svg>
           <p role="status"></p>

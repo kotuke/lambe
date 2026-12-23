@@ -148,7 +148,7 @@
         "CODE_SIGN_ENTITLEMENTS": "Lambe/Lambe.entitlements",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Lambe/Info.plist",
-        "INFOPLIST_KEY_CFBundleDisplayName": "Lambë",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Lambe",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
         "INFOPLIST_KEY_NSMainStoryboardFile": "Main",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
@@ -192,7 +192,7 @@
         "CODE_SIGN_ENTITLEMENTS": "Lambe Extension/Lambe.entitlements",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Lambe Extension/Info.plist",
-        "INFOPLIST_KEY_CFBundleDisplayName": "Lambë",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Lambe",
         "INFOPLIST_KEY_NSHumanReadableCopyright": "",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",

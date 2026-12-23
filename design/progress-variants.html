@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <meta charset="utf-8">
-<title>Lambë: индикация перевода</title>
+<title>Lambe: индикация перевода</title>
 <style>
   :root { color-scheme: light; --accent: #1f7a6b; }
   * { box-sizing: border-box; }
@@ -45,7 +45,7 @@ const VARIANTS = [
     head: (p, t) => small(ring(9, 3.5, t, .28, '#1f7a6b')), icon: (p, t) => ring(10.75, 2, t, .28, 'currentColor') + letter(.6) },
   { name: 'В. Полоса', note: 'Привычная полоса загрузки и счётчик абзацев.', count: true,
     icon: (p) => letter(.8, -2.4) + `<rect x="2" y="20.5" width="20" height="2.5" rx="1.25" fill="currentColor" opacity=".22"/><rect x="2" y="20.5" width="${Math.max(2.5, 20 * p)}" height="2.5" rx="1.25" fill="currentColor"/>` },
-  { name: 'Г. Буква', note: 'Буква Lambë наполняется снизу вверх. Крупнее, но менее привычно.',
+  { name: 'Г. Буква', note: 'Буква Lambe наполняется снизу вверх. Крупнее, но менее привычно.',
     head: (p) => `<span style="color:#1f7a6b">${small(fill(p, 'h', 1.1))}</span>`, icon: (p, t, id) => fill(p, id, 1) },
 ];
 rows.innerHTML = VARIANTS.map((v, i) => `<div class="row"><div><h2>${v.name}</h2><p>${v.note}</p></div>

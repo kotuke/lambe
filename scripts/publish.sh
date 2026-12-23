@@ -26,7 +26,7 @@ else
   node scripts/appcast.mjs "build/release/Lambe-$version.dmg" > build/release/appcast.xml
   gh release create "v$version" "build/release/Lambe-$version.dmg" build/release/appcast.xml --target "$(git rev-parse HEAD)" --title "Lambe $version" --notes "$notes
 
-**Установка:** скачайте \`Lambe-$version.dmg\` и перетащите Lambe в Applications. Нужны Mac с Apple Silicon и macOS 15.4 или новее."
+**Установка:** скачайте \`Lambe-$version.dmg\` и перетащите Lambe в «Программы» (Applications). Нужны Mac с Apple Silicon и macOS 15.4 или новее."
   git fetch -q origin --tags
 fi
 

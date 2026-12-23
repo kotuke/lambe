@@ -14,7 +14,7 @@
 
 Нужны Mac с Apple Silicon и macOS 15.4 или новее.
 
-1. Скачайте `.dmg` со [страницы выпусков](https://github.com/kotuke/lambe/releases/latest) и перетащите Lambe в Applications.
+1. Скачайте `.dmg` со [страницы выпусков](https://github.com/kotuke/lambe/releases/latest) и перетащите Lambe в «Программы» (Applications).
 2. Откройте Lambe и скачайте модель. Для начала подойдёт быстрая.
 3. Подключите Safari или Chrome, как описано ниже.
 
@@ -27,11 +27,11 @@ Lambe — «язык, речь» на квенья. У Толкина пишет
 
 ## Работа
 
-Safari: один раз включите Lambe в Settings → Extensions. Для объяснений разрешите доступ ко всем сайтам.
+Safari: один раз включите Lambe в «Настройки → Расширения» (Settings → Extensions). Для объяснений разрешите доступ ко всем сайтам.
 
 Chrome: в окне приложения Lambe нажмите «Подключить», затем добавьте расширение:
 
-1. Откройте `chrome://extensions` и включите Developer mode.
+1. Откройте `chrome://extensions` и включите «Режим разработчика» (Developer mode).
 2. Перетащите на страницу папку `~/Library/Application Support/Lambe/Chrome`.
 
 После обновления Lambe откройте приложение, чтобы оно обновило эту папку, и нажмите ↻ у расширения в `chrome://extensions`.

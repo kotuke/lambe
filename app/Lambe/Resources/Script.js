@@ -6,8 +6,8 @@ const MEMORY_FOR_12B = 16 * 2 ** 30;
 
 const SAFARI = {
     true: 'Расширение включено.',
-    false: 'Расширение выключено. Включите Lambe: Settings → Extensions.',
-    null: 'Включите Lambe: Settings → Extensions.',
+    false: 'Расширение выключено. Включите Lambe:',
+    null: 'Включите Lambe:',
 };
 
 function renderChrome({ installed, connected, failed }) {
@@ -35,7 +35,9 @@ function fitWindow() {
 
 function render(state) {
     document.getElementById('version').textContent = `Версия ${state.version}`;
-    document.getElementById('safari').textContent = SAFARI[state.enabled];
+    const path = state.russian ? 'Настройки → Расширения.' : 'Settings → Extensions.';
+    document.getElementById('safari').textContent = state.enabled ? SAFARI.true : `${SAFARI[state.enabled]} ${path}`;
+    document.getElementById('developer-mode').textContent = state.russian ? '«Режим разработчика»' : 'Developer mode';
     renderChrome(state.chrome);
     for (const model of state.models) {
         const row = document.querySelector(`[data-id="${model.id}"]`);

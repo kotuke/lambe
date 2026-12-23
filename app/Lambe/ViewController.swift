@@ -52,6 +52,8 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         }
         let state: [String: Any] = [
             "enabled": enabled as Any? ?? NSNull(),
+            // Safari и Chrome называют свои настройки на языке системы, поэтому инструкции зависят от него.
+            "russian": Locale.preferredLanguages.first?.hasPrefix("ru") ?? false,
             "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             "busy": downloader.isBusy,
             "memory": ProcessInfo.processInfo.physicalMemory,

@@ -21,7 +21,7 @@
             <div class="row model" data-id="4b">
                 <input type="radio" name="model" id="m4b" aria-describedby="d4b">
                 <div class="text">
-                    <label for="m4b">Быстрая <span class="quiet">TranslateGemma 4B<span class="size"></span></span></label>
+                    <label for="m4b">Быстрая <span class="quiet"><img src="../Gemma.svg" width="18" height="18" alt=""> TranslateGemma 4B<span class="size"></span></span></label>
                     <p id="d4b"></p>
                     <p class="note" role="status"></p>
                 </div>
@@ -31,7 +31,7 @@
             <div class="row model" data-id="12b">
                 <input type="radio" name="model" id="m12b" aria-describedby="d12b">
                 <div class="text">
-                    <label for="m12b">Точная <span class="quiet">TranslateGemma 12B<span class="size"></span></span></label>
+                    <label for="m12b">Точная <span class="quiet"><img src="../Gemma.svg" width="18" height="18" alt=""> TranslateGemma 12B<span class="size"></span></span></label>
                     <p id="d12b">Реже ошибается в смысле, но переводит медленнее.</p>
                     <p id="memory" class="quiet" hidden></p>
                     <p class="note" role="status"></p>
@@ -73,9 +73,26 @@
             </div>
         </div>
     </section>
-    <footer>
-        <span id="version"></span>
-        <button data-post="check-updates">Проверить обновления</button>
-    </footer>
+    <section aria-labelledby="app">
+        <h2 id="app">Приложение</h2>
+        <div class="group">
+            <div class="row">
+                <label class="text" for="login">Запускать при входе в систему</label>
+                <input type="checkbox" switch id="login" data-post="toggle-login">
+            </div>
+            <div class="row">
+                <label class="text" for="dock">Скрывать из Dock</label>
+                <input type="checkbox" switch id="dock" data-post="toggle-dock">
+            </div>
+            <div class="row">
+                <label class="text" for="updates">Проверять обновления автоматически</label>
+                <input type="checkbox" switch id="updates" data-post="toggle-updates">
+            </div>
+            <div class="row">
+                <span class="text" id="version"></span>
+                <div class="action"><button data-post="check-updates">Проверить обновления</button></div>
+            </div>
+        </div>
+    </section>
 </body>
 </html>

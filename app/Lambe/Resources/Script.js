@@ -53,6 +53,7 @@ function render(state) {
     setText(document.getElementById('state'), title);
     setText(document.getElementById('next'), next);
     document.getElementById('version').textContent = `Версия ${state.version}`;
+    for (const id of ['login', 'dock', 'updates']) document.getElementById(id).checked = state.app[id];
     const path = state.russian ? 'Настройки\u00a0→\u00a0Расширения' : 'Settings\u00a0→\u00a0Extensions';
     setText(document.getElementById('safari'), state.enabled ? 'Расширение включено.' : `Включите Lambe: ${path}.`);
     document.getElementById('access').hidden = !state.enabled;

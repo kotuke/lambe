@@ -1,6 +1,6 @@
 import Cocoa
 
-/// Значок Lambe в строке меню. Настройки самого приложения собраны в его меню, чтобы не занимать место в окне.
+/// Значок Lambe в строке меню. Все настройки — в окне, поэтому меню короткое.
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let app: AppDelegate
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -40,20 +40,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        func add(_ title: String, _ action: Selector, on: Bool = false) {
-            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
-            item.target = app
-            item.state = on ? .on : .off
-        }
         menu.removeAllItems()
-        add("Настройки…", #selector(AppDelegate.openWindow))
+        let check = update.map { "Обновить до \($0)…" } ?? "Проверить обновления…"
+        menu.addItem(withTitle: check, action: #selector(AppDelegate.checkForUpdates), keyEquivalent: "").target = app
+        menu.addItem(withTitle: "Настройки…", action: #selector(AppDelegate.openWindow), keyEquivalent: ",").target = app
         menu.addItem(.separator())
-        add(update.map { "Обновить до \($0)…" } ?? "Проверить обновления…", #selector(AppDelegate.checkForUpdates))
-        add("Проверять автоматически", #selector(AppDelegate.toggleUpdates), on: app.checksForUpdates)
-        menu.addItem(.separator())
-        add("Запускать при входе", #selector(AppDelegate.toggleLogin), on: LoginLaunch.isEnabled)
-        add("Скрывать из Dock", #selector(AppDelegate.toggleDock), on: app.hidesFromDock)
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Завершить Lambe", action: #selector(NSApplication.terminate), keyEquivalent: "")
+        menu.addItem(withTitle: "Завершить Lambe", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
 }

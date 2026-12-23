@@ -9,6 +9,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
     private var window: NSWindowController?
     /// Lambe запустила сама система, чтобы проверить обновления: окна и значка в Dock нет.
     private var isBackground = CommandLine.arguments.contains("--check-updates")
+    /// В фоне нашлась новая версия, но пользователь её ещё не видел.
+    private var foundUpdate = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         guard isBackground else { return }
@@ -27,8 +29,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
         }
         let last = updater.updater.lastUpdateCheckDate ?? .distantPast
         guard updater.updater.automaticallyChecksForUpdates, -last.timeIntervalSinceNow >= updater.updater.updateCheckInterval else { return NSApp.terminate(nil) }
-        // Первые три секунды после запуска Sparkle выводит окно вперёд, а мешать работе нельзя.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self.updater.startUpdater() }
+        updater.startUpdater()
     }
 
     /// Расписание фоновой проверки.
@@ -64,11 +65,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
     /// Пользователь открыл Lambe, пока она проверяла обновления в фоне.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         guard isBackground else { return true }
+        leaveBackground()
+        return false
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if isBackground, foundUpdate { leaveBackground() }
+    }
+
+    private func leaveBackground() {
         isBackground = false
         NSApp.setActivationPolicy(.regular)
+        NSApp.dockTile.badgeLabel = nil
         showWindow()
         NSApp.activate()
-        return false
+        if foundUpdate { updater.checkForUpdates(nil) }
     }
 
     @IBAction func checkForUpdates(_ sender: Any?) {
@@ -79,10 +90,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
 
     var supportsGentleScheduledUpdateReminders: Bool { true }
 
-    /// Окно обновления открывается позади других, поэтому о нём напоминает значок в Dock.
+    /// Любое окно программы, запущенной системой, выходит вперёд и перехватывает ввод. Поэтому в фоне окно
+    /// обновления не показываем, а напоминаем о нём значком в Dock.
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool { !isBackground }
+
     func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
-        guard isBackground else { return }
+        guard isBackground, !handleShowingUpdate else { return }
+        foundUpdate = true
         NSApp.setActivationPolicy(.regular)
+        NSApp.dockTile.badgeLabel = "1"
         NSApp.requestUserAttention(.informationalRequest)
     }
 

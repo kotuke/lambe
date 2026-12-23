@@ -7,3 +7,5 @@ design/font-size.png
 design/icon-modes.png
 design/names.png
 store/*.zip
+.worktrees/
+store/account.json

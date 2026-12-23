@@ -90,6 +90,9 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 xcodebuild -project app/Lambe.xcodeproj -scheme Lambe -configuration Release -derivedDataPath build build
 ```
 
+Эта команда и запуск из Xcode регистрируют в системе вторую копию расширения. Когда она исчезнет, Safari может стереть
+разрешения и данные установленной Lambe. `scripts/release.sh` собирает без этого.
+
 ## Проверка
 
 ```bash

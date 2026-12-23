@@ -9,15 +9,20 @@ rm -rf "$out"
 mkdir -p "$out/dmg"
 
 # Только Apple Silicon: на Intel перевод не проверялся.
+# Xcode всегда регистрирует собранное приложение в системе. Будь внутри расширение, Safari принял бы его
+# за установленное, а после сборки стёр бы разрешения и данные настоящего. Поэтому вкладываем расширение сами.
 xcodebuild -project app/Lambe.xcodeproj -scheme Lambe -configuration Release -derivedDataPath "$out/derived" \
   ARCHS=arm64 CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=Developer ID Application" \
-  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp build > "$out/build.log" 2>&1 \
+  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp \
+  "EXCLUDED_SOURCE_FILE_NAMES=*.appex" build > "$out/build.log" 2>&1 \
   || { grep -E 'error:' "$out/build.log"; exit 1; }
 
 built="$out/derived/Build/Products/Release/Lambe.app"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$built" || true
 app="$out/dmg/Lambe.app"
 mv "$built" "$app"
+mkdir -p "$app/Contents/PlugIns"
+mv "$out/derived/Build/Products/Release/Lambe Extension.appex" "$app/Contents/PlugIns/"
 
 # Xcode подписывает только саму Sparkle. Программы внутри неё подписываем сами, начиная с самых вложенных: иначе внешняя подпись станет недействительной.
 sign() { codesign --force --sign "Developer ID Application" --options runtime --timestamp "$@"; }

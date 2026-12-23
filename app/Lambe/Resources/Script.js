@@ -35,6 +35,7 @@ function fitWindow() {
 
 function render(state) {
     document.getElementById('version').textContent = `Версия ${state.version}`;
+    document.getElementById('updates').checked = state.updates;
     const path = state.russian ? 'Настройки → Расширения.' : 'Settings → Extensions.';
     document.getElementById('safari').textContent = state.enabled ? SAFARI.true : `${SAFARI[state.enabled]} ${path}`;
     document.getElementById('developer-mode').textContent = state.russian ? '«Режим разработчика»' : 'Developer mode';
@@ -85,6 +86,7 @@ function renderAction(box, model, state) {
 for (const button of document.querySelectorAll('[data-post]')) {
     button.addEventListener('click', () => post(button.dataset.post));
 }
-for (const radio of document.querySelectorAll('input')) {
+document.getElementById('updates').addEventListener('change', ({ target }) => post(target.checked ? 'updates-on' : 'updates-off'));
+for (const radio of document.querySelectorAll('.model input')) {
     radio.addEventListener('change', () => post('select', radio.closest('.model').dataset.id));
 }

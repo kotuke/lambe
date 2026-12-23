@@ -22,7 +22,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
         guard isBackground else {
             showWindow()
             updater.startUpdater()
-            registerBackgroundCheck()
+            updateBackgroundCheck()
             return
         }
         let last = updater.updater.lastUpdateCheckDate ?? .distantPast
@@ -31,12 +31,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self.updater.startUpdater() }
     }
 
-    /// Расписание — в com.kotuke.lambe.updates.plist. Если пользователь выключил проверку в настройках системы, не включаем её снова.
-    private func registerBackgroundCheck() {
+    /// Расписание фоновой проверки.
+    private let agent = SMAppService.agent(plistName: "com.kotuke.lambe.updates.plist")
+
+    /// Переключатель в окне. Кнопка «Проверить обновления» работает и без него.
+    var checksForUpdates: Bool {
+        get { updater.updater.automaticallyChecksForUpdates }
+        set {
+            updater.updater.automaticallyChecksForUpdates = newValue
+            updateBackgroundCheck()
+            // Проверку в фоне выключили в настройках системы: включить её снова можно только там.
+            if newValue, agent.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        }
+    }
+
+    private func updateBackgroundCheck() {
         // Копия на образе диска или в папке сборки скоро исчезнет, её не регистрируем.
         guard Bundle.main.bundlePath.contains("/Applications/") else { return }
-        let agent = SMAppService.agent(plistName: "com.kotuke.lambe.updates.plist")
-        if agent.status == .notRegistered || agent.status == .notFound { try? agent.register() }
+        if checksForUpdates {
+            if agent.status == .notRegistered || agent.status == .notFound { try? agent.register() }
+        } else if agent.status != .notRegistered, !CommandLine.arguments.contains("--check-updates") {
+            // Lambe, которую запустила система, при этом закрылась бы. Тогда расписание уберёт следующий запуск.
+            try? agent.unregister()
+        }
     }
 
     private func showWindow() {

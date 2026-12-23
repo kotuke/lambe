@@ -34,6 +34,7 @@
         { "path": "Assets.xcassets", "target-membership": [ "Lambe/resources" ] },
         { "path": "AppIcon.icon", "target-membership": [ "Lambe/resources" ] },
         { "path": "Info.plist" },
+        { "path": "com.kotuke.lambe.updates.plist", "target-membership": [ "Lambe/copy/Embed Launch Agents" ] },
         {
           "kind": "group",
           "path": "Resources",
@@ -135,6 +136,12 @@
           "kind": "copy",
           "name": "Embed Host",
           "bundle-base-path": "executables-directory",
+        },
+        {
+          "kind": "copy",
+          "name": "Embed Launch Agents",
+          "bundle-base-path": "contents-directory",
+          "relative-path": "Library/LaunchAgents",
         },
       ],
       "build-settings": {

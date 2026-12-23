@@ -5,7 +5,7 @@
     "Release",
   ],
   "localizations": {
-    "development": "en",
+    "development": "ru",
     "supported": [
       "Base",
     ],
@@ -94,6 +94,7 @@
       "kind": "group",
       "name": "Frameworks",
       "children": [
+        { "path": "<PROJECT>/../vendor/Sparkle.framework", "name": "Sparkle.framework", "target-membership": [ "Lambe/frameworks", { "build-phase": "Lambe/copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" } ] },
         { "path": "<PROJECT>/../vendor/llama.xcframework", "name": "llama.xcframework", "target-membership": [ "Lambe Extension/frameworks", "lambe-host/frameworks", { "build-phase": "Lambe/copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" } ] },
       ],
     }, {
@@ -141,10 +142,14 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "$(MARKETING_VERSION)",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
+        "FRAMEWORK_SEARCH_PATHS": [
+          "$(inherited)",
+          "$(PROJECT_DIR)/../vendor",
+        ],
         "CODE_SIGN_ENTITLEMENTS": "Lambe/Lambe.entitlements",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Lambe/Info.plist",
@@ -186,7 +191,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "$(MARKETING_VERSION)",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "CODE_SIGN_ENTITLEMENTS": "Lambe Extension/Lambe.entitlements",
@@ -226,7 +231,7 @@
         "CODE_SIGN_ENTITLEMENTS": "Lambe Extension/Lambe.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CREATE_INFOPLIST_SECTION_IN_BINARY": "YES",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "$(MARKETING_VERSION)",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",

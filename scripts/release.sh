@@ -18,6 +18,15 @@ built="$out/derived/Build/Products/Release/Lambe.app"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$built" || true
 app="$out/dmg/Lambe.app"
 mv "$built" "$app"
+
+# Xcode подписывает только саму Sparkle. Программы внутри неё подписываем сами, начиная с самых вложенных: иначе внешняя подпись станет недействительной.
+sign() { codesign --force --sign "Developer ID Application" --options runtime --timestamp "$@"; }
+sparkle="$app/Contents/Frameworks/Sparkle.framework"
+sign "$sparkle/Versions/B/XPCServices/Installer.xpc"
+sign "$sparkle/Versions/B/Autoupdate"
+sign "$sparkle/Versions/B/Updater.app"
+sign "$sparkle"
+sign --preserve-metadata=entitlements,identifier "$app"
 codesign --verify --deep --strict "$app"
 version=$(defaults read "$app/Contents/Info" CFBundleShortVersionString)
 dmg="$out/Lambe-$version.dmg"

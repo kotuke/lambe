@@ -34,6 +34,7 @@ function fitWindow() {
 }
 
 function render(state) {
+    document.getElementById('version').textContent = `Версия ${state.version}`;
     document.getElementById('safari').textContent = SAFARI[state.enabled];
     renderChrome(state.chrome);
     for (const model of state.models) {

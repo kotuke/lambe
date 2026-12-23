@@ -2,6 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ru</string>
+	</array>
+	<key>SUFeedURL</key>
+	<string>https://github.com/kotuke/lambe/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>+0ok9Hl/x4FC52XnK9nNO2tA6VV8HjAY4bMYjo9wdkc=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
 	<key>SFSafariWebExtensionConverterVersion</key>
 	<string>27.3</string>
 </dict>

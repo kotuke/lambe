@@ -18,6 +18,9 @@
 2. Откройте Lambe и скачайте модель. Для начала подойдёт быстрая.
 3. Подключите Safari или Chrome, как описано ниже.
 
+Новые версии приложение находит само: проверяет раз в сутки, пока открыто, показывает список изменений и обновляется.
+Проверить сразу — кнопка «Проверить обновления» внизу окна. Версии до 0.4.3 включительно нужно один раз обновить вручную.
+
 [Политика конфиденциальности](store/PRIVACY.md) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
 
 Lambe — «язык, речь» на квенья. У Толкина пишется Lambë и читается «ла́мбэ».
@@ -76,6 +79,9 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 - `app/Shared/Model.swift` — список моделей и выбранная модель, общий для приложения и расширения.
 - `app/Lambe/ViewController.swift`, `Downloader.swift` — окно с выбором, скачивание и проверка модели.
 - `app/Lambe/AppIcon.icon` — иконка, открывается в Icon Composer.
+- `app/Lambe/AppDelegate.swift` — запуск Sparkle. Адрес ленты и открытый ключ — в `Info.plist`.
+- `scripts/appcast.mjs` — лента обновлений `appcast.xml` со списком изменений из `CHANGELOG.md`.
+- `vendor/Sparkle.framework`, `vendor/sparkle-tools` — Sparkle 2.11.1, MIT. Оставлены части для Apple Silicon, без `Downloader.xpc`.
 - `vendor/llama.xcframework` — llama.cpp v1.2.0 (b13368), MIT, оставлена только часть для macOS.
 
 ## Сборка
@@ -87,7 +93,7 @@ xcodebuild -project app/Lambe.xcodeproj -scheme Lambe -configuration Release -de
 ## Проверка
 
 ```bash
-node --test test/markup.test.mjs test/store.test.mjs
+node --test test/markup.test.mjs test/store.test.mjs test/appcast.test.mjs
 ```
 
 Стенд загружает расширение в WebKit без Safari. Сборка:
@@ -128,10 +134,12 @@ node test/chrome.mjs
 scripts/publish.sh
 ```
 
-Команда проверяет код, собирает и заверяет `.dmg` у Apple, создаёт выпуск на GitHub и отправляет расширение в Chrome Web Store.
+Команда проверяет код, собирает и заверяет `.dmg` у Apple, создаёт выпуск на GitHub с лентой обновлений `appcast.xml` и отправляет расширение в Chrome Web Store.
 Если само расширение не менялось, магазин пропускается. Прерванный выпуск можно запустить ещё раз.
 
 - Доступ к Apple — профиль `notarytool` с именем `kotuke-notary`, другой передают в `NOTARY_PROFILE`.
+- Обновления подписаны ключом Sparkle из Keychain (запись `Private key for signing Sparkle updates`). Без него установленные приложения новую версию не примут, поэтому храните копию ключа.
+- Раздел версии в `CHANGELOG.md` увидят в окне обновления, пишите его для пользователей. Кто пропустил несколько версий, увидит изменения каждой.
 - Доступ к магазину — вход в `gcloud` и сервисный аккаунт, добавленный в Developer Dashboard → Account. У вошедшего должна быть роль Service Account Token Creator. Ключ аккаунта не нужен.
 - `store/account.json` в репозиторий не попадает: `{ "publisherId": "…", "itemId": "…", "serviceAccount": "…" }`.
 - `node store/publish.mjs --status` показывает, что сейчас в магазине. `scripts/publish.sh --replace` заменяет версию, которая ждёт проверки.

@@ -1,7 +1,19 @@
 import Cocoa
+import Sparkle
 
 @main
 class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Раз в сутки проверяет выпуски на GitHub. Адрес и открытый ключ — в Info.plist.
+    private let updater = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        updater.startUpdater()
+    }
+
+    @IBAction func checkForUpdates(_ sender: Any?) {
+        updater.checkForUpdates(sender)
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

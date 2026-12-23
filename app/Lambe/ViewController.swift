@@ -52,6 +52,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         }
         let state: [String: Any] = [
             "enabled": enabled as Any? ?? NSNull(),
+            "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             "busy": downloader.isBusy,
             "memory": ProcessInfo.processInfo.physicalMemory,
             "models": models,
@@ -68,6 +69,8 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         guard let body = message.body as? [String: String] else { return }
         let model = Model.all.first { $0.id == body["model"] }
         switch body["action"] {
+        case "check-updates":
+            NSApp.sendAction(#selector(AppDelegate.checkForUpdates), to: nil, from: nil)
         case "open-preferences":
             SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionBundleIdentifier) { _ in }
         case "height":

@@ -10,11 +10,14 @@ function summary({ models, enabled, chrome }) {
     const model = models.some((model) => model.installed);
     if (model && enabled) return ['Всё готово', 'Кнопка Lambe на панели браузера переводит страницу. Чтобы узнать, что значит слово, выделите его и нажмите значок с вопросом.'];
     // Добавлено ли расширение в Chrome, приложение узнать не может.
-    if (model && chrome.connected) return ['Почти готово', 'Проверьте, что расширение Lambe добавлено в Chrome.'];
-    if (model) return ['Остался один шаг', 'Включите Lambe в браузере.'];
-    const browser = enabled || chrome.connected;
-    if (loading) return ['Модель скачивается', browser ? 'Когда она скачается, можно будет переводить.' : 'Пока включите Lambe в браузере.'];
-    return browser ? ['Остался один шаг', 'Скачайте модель перевода.'] : ['Осталось два шага', 'Скачайте модель и включите Lambe в браузере.'];
+    if (model && chrome.connected) return ['Осталось проверить Chrome', 'Если расширение добавлено, нажмите кнопку Lambe на панели браузера, и страница переведётся. Если нет, добавьте его по шагам ниже.'];
+    const browsers = chrome.installed ? 'Safari или Chrome' : 'Safari';
+    if (model) return ['Остался один шаг', `Включите Lambe в ${browsers}.`];
+    if (loading) return ['Модель скачивается', enabled ? 'Когда она скачается, можно будет переводить.'
+        : chrome.connected ? 'Пока добавьте расширение в Chrome по шагам ниже.' : `Пока включите Lambe в ${browsers}.`];
+    if (enabled) return ['Остался один шаг', 'Скачайте модель перевода.'];
+    if (chrome.connected) return ['Скачайте модель перевода', 'И проверьте, что расширение добавлено в Chrome.'];
+    return ['Осталось два шага', `Lambe переводит страницы прямо на Mac, текст не уходит в интернет. Скачайте модель перевода и включите Lambe в ${browsers}.`];
 }
 
 /** Не трогает текст, который не изменился: иначе VoiceOver читал бы его заново. */
@@ -29,10 +32,14 @@ function renderChrome(chrome) {
     const status = document.getElementById('chrome');
     status.classList.toggle('error', Boolean(chrome.error));
     setText(status, chrome.error
-        ?? (chrome.connected ? 'Подключение настроено.' : chrome.installed ? 'Не подключён.' : 'Не установлен на этом Mac.'));
+        ?? (chrome.connected ? 'Lambe подключена. Добавьте расширение, если его ещё нет.' : chrome.installed ? 'Не подключён.' : 'Не установлен на этом Mac.'));
+    const focused = document.activeElement?.id;
     show('chrome-guide', chrome.connected);
     show('chrome-connect', chrome.installed && !chrome.connected);
     show('chrome-disconnect', chrome.connected);
+    // Нажатая кнопка скрылась. Без переноса фокуса обход с клавиатуры начался бы сначала.
+    if (focused === 'chrome-disconnect' && !chrome.connected) document.getElementById('chrome-connect').focus();
+    if (focused === 'chrome-connect' && chrome.connected) document.getElementById('chrome-disconnect').focus();
     // Сразу после подключения шаги нужны, потом только мешают.
     if (connected === false && chrome.connected) document.getElementById('chrome-guide').open = true;
     connected = chrome.connected;
@@ -64,7 +71,7 @@ function render(state) {
     setText(document.getElementById('d4b'), first ? 'Для начала подойдёт эта.' : 'Подходит для повседневного чтения.');
     const memory = document.getElementById('memory');
     memory.hidden = state.memory >= MEMORY_FOR_12B;
-    memory.textContent = `Нужно от 16 ГБ оперативной памяти, здесь ${Math.round(state.memory / 2 ** 30)} ГБ.`;
+    memory.textContent = `Этот Mac может сильно замедлиться: у него ${Math.round(state.memory / 2 ** 30)} ГБ памяти, а нужно от 16 ГБ.`;
     for (const model of state.models) renderModel(model, state, first);
     fitWindow();
 }
@@ -73,6 +80,8 @@ function renderModel(model, state, first) {
     const row = document.querySelector(`[data-id="${model.id}"]`);
     const radio = row.querySelector('input');
     radio.hidden = !model.installed;
+    // Скрытую кнопку всё ещё выбирал бы щелчок по названию модели.
+    radio.disabled = !model.installed;
     radio.checked = model.selected;
     row.querySelector('.size').textContent = model.installed ? `, ${gigabytes(model.size)} ГБ` : '';
 
@@ -92,14 +101,15 @@ function renderModel(model, state, first) {
         : model.installed ? ['remove', 'Удалить']
         : ['download', model.resumable ? 'Продолжить' : `Скачать ${gigabytes(model.size)} ГБ`];
     renderAction(row.querySelector('.action'), model, action, {
+        name: row.dataset.name,
         disabled: action?.[0] === 'download' && state.busy,
         primary: first && !state.busy && model.id === '4b',
     });
 }
 
-function renderAction(box, model, action, { disabled, primary }) {
+function renderAction(box, model, action, { name, disabled, primary }) {
     if (!action) return box.replaceChildren();
-    const [name, label] = action;
+    const [command, label] = action;
     // Состояние приходит несколько раз в секунду. Кнопка остаётся прежней, чтобы не терять фокус и нажатие.
     let button = box.firstElementChild;
     if (!button) {
@@ -107,10 +117,11 @@ function renderAction(box, model, action, { disabled, primary }) {
         button.addEventListener('click', () => post(button.dataset.action, model.id));
         box.append(button);
     }
-    button.dataset.action = name;
+    button.dataset.action = command;
     button.disabled = disabled;
     button.classList.toggle('primary', primary);
     setText(button, label);
+    button.ariaLabel = `${label}, ${name}`;
 }
 
 for (const button of document.querySelectorAll('[data-post]')) {

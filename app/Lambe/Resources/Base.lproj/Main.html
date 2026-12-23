@@ -18,7 +18,7 @@
     <section aria-labelledby="models">
         <h2 id="models">Модель перевода</h2>
         <div class="group" role="radiogroup" aria-labelledby="models">
-            <div class="row model" data-id="4b">
+            <div class="row model" data-id="4b" data-name="Быстрая">
                 <input type="radio" name="model" id="m4b" aria-describedby="d4b">
                 <div class="text">
                     <label for="m4b">Быстрая <span class="quiet">TranslateGemma 4B<span class="size"></span></span></label>
@@ -28,7 +28,7 @@
                 <div class="action"></div>
                 <div class="progress" hidden><progress aria-label="Загрузка модели"></progress><span></span></div>
             </div>
-            <div class="row model" data-id="12b">
+            <div class="row model" data-id="12b" data-name="Точная">
                 <input type="radio" name="model" id="m12b" aria-describedby="d12b">
                 <div class="text">
                     <label for="m12b">Точная <span class="quiet">TranslateGemma 12B<span class="size"></span></span></label>
@@ -48,9 +48,9 @@
                 <div class="text">
                     <h3>Safari</h3>
                     <p id="safari" role="status"></p>
-                    <p id="access" class="quiet" hidden>Для объяснений нужен доступ ко всем сайтам.</p>
                 </div>
-                <div class="action"><button data-post="open-preferences" aria-label="Настройки Safari">Настройки</button></div>
+                <div class="action"><button data-post="open-preferences">Настройки Safari</button></div>
+                <p id="access" class="quiet" hidden>Нет значка с вопросом или автоперевода? Разрешите Lambe доступ ко всем сайтам.</p>
             </div>
             <div class="row">
                 <div class="text">
@@ -66,9 +66,12 @@
                     <ol>
                         <li>Откройте в Chrome адрес <code>chrome://extensions</code></li>
                         <li>Включите <span id="developer-mode"></span> справа вверху</li>
-                        <li>Перетащите на страницу папку Chrome из Finder</li>
+                        <li>
+                            Перетащите на эту страницу папку Chrome
+                            <button data-post="chrome-folder">Показать папку</button>
+                        </li>
+                        <li>Закрепите Lambe: значок пазла справа от адреса</li>
                     </ol>
-                    <button data-post="chrome-folder">Показать папку</button>
                 </details>
             </div>
         </div>

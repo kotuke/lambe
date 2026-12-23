@@ -9,6 +9,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
     @IBOutlet var webView: WKWebView!
 
     let downloader = Downloader()
+    private var app: AppDelegate { NSApp.delegate as! AppDelegate }
     private var enabled: Bool?
     private var chromeError: String?
 
@@ -60,6 +61,11 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
             // Safari и Chrome называют свои настройки на языке системы, поэтому инструкции зависят от него.
             "russian": Locale.preferredLanguages.first?.hasPrefix("ru") ?? false,
             "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            "app": [
+                "login": LoginLaunch.isEnabled,
+                "dock": app.hidesFromDock,
+                "updates": app.checksForUpdates,
+            ],
             "busy": downloader.isBusy,
             "memory": ProcessInfo.processInfo.physicalMemory,
             "models": models,
@@ -77,7 +83,16 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         let model = Model.all.first { $0.id == body["model"] }
         switch body["action"] {
         case "check-updates":
-            NSApp.sendAction(#selector(AppDelegate.checkForUpdates), to: nil, from: nil)
+            app.checkForUpdates(nil)
+        case "toggle-login":
+            LoginLaunch.toggle()
+            render()
+        case "toggle-dock":
+            app.toggleDock()
+            render()
+        case "toggle-updates":
+            app.toggleUpdates()
+            render()
         case "open-preferences":
             SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionBundleIdentifier) { _ in }
         case "height":

@@ -67,7 +67,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
         return .terminateCancel
     }
 
-    // MARK: - Настройки из меню
+    // MARK: - Настройки приложения
 
     private(set) var hidesFromDock: Bool {
         get { UserDefaults.standard.bool(forKey: "HideFromDock") }
@@ -76,7 +76,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
 
     var checksForUpdates: Bool { updater.updater.automaticallyChecksForUpdates }
 
-    @objc func toggleDock() {
+    func toggleDock() {
         hidesFromDock.toggle()
         showInDock()
         // При смене режима система убирает окна программы назад.
@@ -92,9 +92,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStand
         NSApp.setActivationPolicy(hidesFromDock ? .accessory : .regular)
     }
 
-    @objc func toggleLogin() { LoginLaunch.toggle() }
-
-    @objc func toggleUpdates() { updater.updater.automaticallyChecksForUpdates.toggle() }
+    func toggleUpdates() { updater.updater.automaticallyChecksForUpdates.toggle() }
 
     @IBAction func checkForUpdates(_ sender: Any?) {
         updater.checkForUpdates(sender)

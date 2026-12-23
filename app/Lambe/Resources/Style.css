@@ -37,7 +37,9 @@ button.primary:active { background: #165a4f; }
 .text { flex: 1; min-width: 0; }
 .text p { margin-top: 1px; text-wrap: pretty; }
 .model input { flex: none; margin: 0; accent-color: var(--accent); }
-label { font-weight: 600; }
+.model label { font-weight: 600; }
+label img { margin: -4px 1px -4px 3px; vertical-align: -2px; }
+[switch] { flex: none; margin: 0; accent-color: var(--accent); }
 .quiet { font-weight: 400; color: var(--quiet); }
 .error { color: var(--error); }
 .progress { display: flex; flex: 0 0 100%; align-items: center; gap: 10px; margin-top: 6px; color: var(--quiet); font-variant-numeric: tabular-nums; }
@@ -47,6 +49,3 @@ details { flex: 0 0 100%; margin-top: 6px; }
 summary { width: fit-content; color: var(--accent); }
 ol { margin: 4px 0 8px; padding-left: 20px; }
 code { font: 12px ui-monospace, monospace; -webkit-user-select: text; cursor: text; }
-
-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; color: var(--quiet); }
-footer button { color: CanvasText; }

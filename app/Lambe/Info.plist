@@ -12,6 +12,8 @@
 	<string>+0ok9Hl/x4FC52XnK9nNO2tA6VV8HjAY4bMYjo9wdkc=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
 	<key>SUEnableInstallerLauncherService</key>

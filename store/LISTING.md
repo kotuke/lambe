@@ -1,6 +1,6 @@
 # Что вписать в Chrome Web Store
 
-Пакет: `lambe-chrome-0.4.0.zip`. Картинки: `images/`.
+Пакет собирает `node store/pack.mjs`. Картинки: `images/`.
 
 ## Store listing
 

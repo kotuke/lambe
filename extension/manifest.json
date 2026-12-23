@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Lambë",
   "description": "Переводит страницы на русский и объясняет выделенное локальной моделью. Текст не покидает этот Mac.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "icons": {
     "48": "images/icon-48.png",
     "96": "images/icon-96.png",

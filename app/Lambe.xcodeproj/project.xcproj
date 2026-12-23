@@ -157,7 +157,7 @@
           "$(inherited)",
           "@executable_path/../Frameworks",
         ],
-        "MARKETING_VERSION": "0.4.0",
+        "MARKETING_VERSION": "0.4.1",
         "OTHER_LDFLAGS": [
           "-framework",
           "SafariServices",
@@ -199,7 +199,7 @@
           "@executable_path/../Frameworks",
           "@executable_path/../../../../Frameworks",
         ],
-        "MARKETING_VERSION": "0.4.0",
+        "MARKETING_VERSION": "0.4.1",
         "OTHER_LDFLAGS": [
           "-framework",
           "SafariServices",
@@ -235,7 +235,7 @@
           "$(inherited)",
           "@executable_path/../Frameworks",
         ],
-        "MARKETING_VERSION": "0.4.0",
+        "MARKETING_VERSION": "0.4.1",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.kotuke.lambe.host",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SKIP_INSTALL": "YES",

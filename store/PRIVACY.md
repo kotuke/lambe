@@ -6,7 +6,7 @@ Lambe переводит веб-страницы на русский и объя
 
 **Что хранится.** Переводы вместе с исходным текстом лежат в памяти браузера до его закрытия, на диск расширение их не записывает. Список сайтов, для которых вы включили автоперевод, хранится в браузере. Сайт исчезает из списка, когда вы выключаете для него автоперевод. Весь список удаляется вместе с расширением.
 
-**Что отправляется в интернет.** Ни расширение, ни движок перевода никуда не отправляют ни текст, ни адреса страниц. Приложение Lambe выходит в сеть в двух случаях: по вашей просьбе скачивает модель с сайта Hugging Face и раз в сутки, в том числе в фоне, проверяет на GitHub, нет ли новой версии. Эти сайты видят ваш IP-адрес, как любой сайт, а GitHub — ещё и версию Lambe.
+**Что отправляется в интернет.** Ни расширение, ни движок перевода никуда не отправляют ни текст, ни адреса страниц. Приложение Lambe выходит в сеть в двух случаях: по вашей просьбе скачивает модель с сайта Hugging Face и раз в сутки, в том числе в фоне, проверяет на GitHub, нет ли новой версии. Автоматическую проверку можно выключить в окне Lambe. Эти сайты видят ваш IP-адрес, как любой сайт, а GitHub — ещё и версию Lambe.
 
 **Чего нет.** Мы не собираем статистику, не показываем рекламу, не продаём и не передаём данные третьим лицам.
 
@@ -20,7 +20,7 @@ Lambe translates web pages into Russian and explains selected text. All of this 
 
 **What is stored.** Translations and their source text stay in browser memory until the browser quits. The extension does not write them to disk. The list of sites you chose to translate automatically is stored in the browser. A site is removed when you turn automatic translation off for it, and the whole list is removed with the extension.
 
-**What is sent over the internet.** Neither the extension nor the translation engine sends page text or addresses anywhere. The Lambe app goes online in two cases: it downloads a model from Hugging Face when you ask it to, and once a day, also in the background, it checks GitHub for a new version. These sites see your IP address, as any website does, and GitHub also sees the Lambe version.
+**What is sent over the internet.** Neither the extension nor the translation engine sends page text or addresses anywhere. The Lambe app goes online in two cases: it downloads a model from Hugging Face when you ask it to, and once a day, also in the background, it checks GitHub for a new version. You can turn off automatic checks in the Lambe window. These sites see your IP address, as any website does, and GitHub also sees the Lambe version.
 
 **What we don't do.** We collect no analytics, show no ads, and do not sell or share data with third parties.
 

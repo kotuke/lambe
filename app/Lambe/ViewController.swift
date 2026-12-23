@@ -55,6 +55,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
             // Safari и Chrome называют свои настройки на языке системы, поэтому инструкции зависят от него.
             "russian": Locale.preferredLanguages.first?.hasPrefix("ru") ?? false,
             "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            "updates": (NSApp.delegate as? AppDelegate)?.checksForUpdates ?? true,
             "busy": downloader.isBusy,
             "memory": ProcessInfo.processInfo.physicalMemory,
             "models": models,
@@ -73,6 +74,9 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         switch body["action"] {
         case "check-updates":
             NSApp.sendAction(#selector(AppDelegate.checkForUpdates), to: nil, from: nil)
+        case "updates-on", "updates-off":
+            (NSApp.delegate as? AppDelegate)?.checksForUpdates = body["action"] == "updates-on"
+            render()
         case "open-preferences":
             SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionBundleIdentifier) { _ in }
         case "height":

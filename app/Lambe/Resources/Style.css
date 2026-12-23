@@ -43,3 +43,5 @@ legend, h2 { margin: 0; padding: 0 0 8px; font-size: 13px; font-weight: 600; }
 .action button:last-child:not(:first-child) { margin-left: auto; }
 .error { color: var(--error); }
 footer { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; color: var(--quiet); }
+footer label { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+footer input { margin: 0; accent-color: var(--accent); }

@@ -47,9 +47,9 @@
 
 ## Test instructions
 
-> Lambë needs its companion Mac app, because the language model runs on the user's computer.
-> 1. On a Mac with Apple Silicon, download and open the app: https://github.com/kotuke/lambe/releases/latest
-> 2. In the app, download the "Быстрая" model (2.5 GB), then click «Подключить» in the Chrome row.
-> 3. Open any English page and click the Lambë toolbar button. The page is translated in place.
-> 4. Select a word and click the question mark next to it to see an explanation.
-> Without the app the extension shows a message asking the user to open it.
+> Lambë needs its free companion Mac app: the language model runs on the user's computer.
+> 1. On an Apple Silicon Mac, install https://github.com/kotuke/lambe/releases/latest
+> 2. In the app, download the "Быстрая" model (2.5 GB) and click «Подключить» in the Chrome row.
+> 3. Open any English page and click the Lambë button: the page is translated in place.
+> 4. Select a word and click the question mark to see an explanation.
+> Without the app, the extension asks the user to open it.

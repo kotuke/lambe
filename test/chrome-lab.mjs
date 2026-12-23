@@ -74,7 +74,8 @@ const { targetId } = targetInfos.find((target) => target.type === 'page');
 const attach = async (target) => (await send('Target.attachToTarget', { targetId: target, flatten: true })).sessionId;
 const tab = await attach(targetId);
 await send('Page.enable', {}, tab);
-await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: SCALE, mobile: false }, tab);
+export const resize = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: SCALE, mobile: false }, tab);
+await resize(WIDTH, HEIGHT);
 
 export const js = async (expression, session = tab) => {
   const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);
@@ -95,10 +96,11 @@ export const click = async (x, y) => {
 // Настоящее нажатие кнопки на панели Chrome: оно же будит service worker.
 const { targetInfos: tabs } = await send('Target.getTargets', { filter: [{ type: 'tab' }] });
 export const press = () => send('Extensions.triggerAction', { id, targetId: tabs[0].targetId });
+export const picture = async () => (await send('Page.captureScreenshot', {}, tab)).data;
 export const shot = async (name) => {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
-  writeFileSync(join(shots, name + '.png'), Buffer.from((await send('Page.captureScreenshot', {}, tab)).data, 'base64'));
+  writeFileSync(join(shots, name + '.png'), Buffer.from(await picture(), 'base64'));
 };
 /** Текст закрытого Shadow DOM: скриптам страницы он недоступен, отладчику — да. */
 export const inside = async (hostId) => {

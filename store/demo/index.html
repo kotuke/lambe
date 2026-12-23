@@ -1,23 +1,52 @@
 <!DOCTYPE html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Why the sea has tides — Field Notes</title>
+<title>Earthrise</title>
 <style>
-  body { margin: 0; font: 20px/1.6 Charter, Georgia, serif; color: #20242a; background: #fbfaf7; }
-  nav { display: flex; gap: 28px; padding: 20px 72px; font: 15px/1.4 -apple-system, sans-serif; border-bottom: 1px solid #e6e2d8; }
-  nav a { color: #55606b; text-decoration: none; } nav b { margin-right: auto; }
-  article { width: 720px; padding: 40px 72px; }
-  h1 { margin: 0 0 8px; font-size: 44px; line-height: 1.15; } .by { margin: 0 0 24px; font: 15px/1.4 -apple-system, sans-serif; color: #6d7680; }
-  article a { color: #1a5fb4; }
+  body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: 720px 1fr; font: 21px/1.55 Charter, Georgia, serif; color: #1d2530; background: #fff; }
+  article { padding: 64px 56px 0 72px; }
+  h1 { text-wrap: balance; margin: 0 0 22px; font-size: 46px; line-height: 1.12; letter-spacing: -.01em; }
+  p { margin: 0 0 20px; }
+  a { color: #1a5fb4; }
+  svg { width: 100%; height: 100%; display: block; background: #05070c; }
+  @media (max-width: 800px) {
+    body { height: 100vh; display: flex; flex-direction: column; font-size: 18px; }
+    svg { flex: 1; min-height: 0; }
+    article { padding: 26px 32px 8px; }
+    h1 { font-size: 31px; margin-bottom: 14px; }
+    p { margin-bottom: 14px; }
+  }
 </style>
-<nav><b>Field Notes</b><a href="#o">Oceans</a><a href="#w">Weather</a><a href="#a">About</a></nav>
+<body>
 <article>
-<h1>Why the sea has tides</h1>
-<p class="by">Six minute read</p>
-<p>Twice a day the sea climbs the shore and then slowly draws back. The main cause is <a href="#moon">the gravity of the Moon</a>, which pulls more strongly on the near side of the Earth than on the far side.</p>
-<p id="spring">The highest tides in the world are found in the <strong>Bay of Fundy</strong> in Canada, where the water can rise by <em>sixteen metres</em> in about six hours.</p>
-<p>The shape of the coast matters just as much. A narrow bay can turn a modest wave into a wall of water many metres high.</p>
-<h2>How to read a tide table</h2>
-<p>A tide table lists the time and height of every high and low water for a single harbour.</p>
+<h1>The Earth, seen from the Moon</h1>
+<p>On Christmas Eve 1968, three astronauts were <a href="#mission">circling the Moon</a>. They had come to photograph craters and look for future landing sites.</p>
+<p id="camera">Then the Earth rose above the horizon. William Anders grabbed a <strong>Hasselblad</strong> camera, loaded it with colour film and pressed the shutter.</p>
+<p>He took <em>one of the most famous photographs</em> of the twentieth century.</p>
 </article>
+<svg viewBox="0 0 560 800" preserveAspectRatio="xMidYMid slice" role="img">
+  <defs>
+    <radialGradient id="sea" cx=".42" cy=".3" r=".75"><stop offset="0" stop-color="#8cc8f2"/><stop offset=".45" stop-color="#2d74c4"/><stop offset="1" stop-color="#0c2a5e"/></radialGradient>
+    <linearGradient id="night" x1=".35" y1=".2" x2=".62" y2=".95"><stop offset=".45" stop-color="#05070c" stop-opacity="0"/><stop offset=".72" stop-color="#05070c" stop-opacity=".96"/></linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b2a6"/><stop offset="1" stop-color="#4f4b46"/></linearGradient>
+    <clipPath id="disc"><circle cx="280" cy="372" r="74"/></clipPath>
+    <filter id="soft"><feGaussianBlur stdDeviation="2.2"/></filter>
+  </defs>
+  <g transform="translate(-140 0)"><g clip-path="url(#disc)">
+    <circle cx="280" cy="372" r="74" fill="url(#sea)"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round" filter="url(#soft)" opacity=".9">
+      <path d="M205 340q40-26 82-8t70-14" stroke-width="9"/><path d="M212 372q30 14 62-2t84 6" stroke-width="7"/><path d="M226 316q30-14 66-6" stroke-width="6"/><path d="M216 398q46 10 90-8" stroke-width="8"/>
+    </g>
+    <path d="M246 330q22-10 34 6t-6 30-30-4-10-26zM292 352q18-6 26 10t-12 20-22-14z" fill="#8a7a4c" opacity=".65" filter="url(#soft)"/>
+    <circle cx="280" cy="372" r="75" fill="url(#night)"/>
+  </g></g>
+  <path d="M0 486q90-22 190-14t190-6 180 12v322H0z" fill="url(#ground)"/>
+  <g fill="#3f3b37" opacity=".45">
+    <ellipse cx="110" cy="522" rx="46" ry="9"/><ellipse cx="330" cy="506" rx="30" ry="5"/><ellipse cx="452" cy="548" rx="62" ry="13"/><ellipse cx="236" cy="592" rx="78" ry="18"/><ellipse cx="60" cy="650" rx="70" ry="20"/><ellipse cx="420" cy="676" rx="96" ry="28"/><ellipse cx="190" cy="752" rx="84" ry="24"/>
+  </g>
+  <g fill="none" stroke="#d6cfc2" stroke-width="2.5" opacity=".55">
+    <path d="M64 524a46 9 0 0 0 92 0M390 551a62 13 0 0 0 124 0M158 596a78 18 0 0 0 156 0M324 682a96 28 0 0 0 192 0"/>
+  </g>
+</svg>
+</body>
 </html>

@@ -19,8 +19,8 @@
 3. Подключите Safari или Chrome, как описано ниже.
 
 Новые версии приложение находит само: проверяет раз в сутки, даже если окно закрыто, показывает список изменений и обновляется.
-Автоматическую проверку можно выключить внизу окна Lambe.
-Проверить сразу — кнопка «Проверить обновления» внизу окна. Версии до 0.4.3 включительно нужно один раз обновить вручную.
+Lambe живёт в строке меню. В меню её значка можно проверить обновления сразу, выключить автоматическую проверку и запуск при входе, скрыть Lambe из Dock.
+Версии до 0.4.3 включительно нужно один раз обновить вручную.
 
 [Политика конфиденциальности](store/PRIVACY.md) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
 
@@ -81,7 +81,7 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 - `app/Lambe/ViewController.swift`, `Downloader.swift` — окно с выбором, скачивание и проверка модели.
 - `app/Lambe/AppIcon.icon` — иконка, открывается в Icon Composer.
 - `app/Lambe/AppDelegate.swift` — запуск Sparkle. Адрес ленты и открытый ключ — в `Info.plist`.
-- `app/Lambe/com.kotuke.lambe.updates.plist` — расписание фоновой проверки. Система запускает Lambe без окна с аргументом `--check-updates`.
+- `app/Lambe/com.kotuke.lambe.updates.plist` — запуск при входе в систему: Lambe появляется в строке меню без окна, аргумент `--background`. Если меняете этот файл, увеличьте `revision` в `LoginLaunch.swift`.
 - `scripts/appcast.mjs` — лента обновлений `appcast.xml` со списком изменений из `CHANGELOG.md`.
 - `vendor/Sparkle.framework`, `vendor/sparkle-tools` — Sparkle 2.11.1, MIT. Оставлены части для Apple Silicon, без `Downloader.xpc`.
 - `vendor/llama.xcframework` — llama.cpp v1.2.0 (b13368), MIT, оставлена только часть для macOS.

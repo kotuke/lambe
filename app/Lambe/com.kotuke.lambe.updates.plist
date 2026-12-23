@@ -9,13 +9,10 @@
 	<key>ProgramArguments</key>
 	<array>
 		<string>Lambe</string>
-		<string>--check-updates</string>
+		<string>--background</string>
 	</array>
-	<!-- Отсчёт сбрасывается при перезагрузке, поэтому запускаем чаще. Раз в сутки проверяет сама программа. -->
 	<key>RunAtLoad</key>
 	<true/>
-	<key>StartInterval</key>
-	<integer>14400</integer>
 	<key>LimitLoadToSessionType</key>
 	<string>Aqua</string>
 </dict>

@@ -15,6 +15,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
     private var task: URLSessionDownloadTask?
     /// Позволяет продолжить прерванную загрузку с того же места.
     private var resume: (id: String, data: Data)?
+    var resumable: String? { resume?.id }
     private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
 
     func start(_ model: Model) {
@@ -24,7 +25,8 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
         let free = try? URL(fileURLWithPath: NSHomeDirectory())
             .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
         if let free, free < model.size + 1_000_000_000 {
-            failure = (model.id, "Не хватает места на диске")
+            let needed = (model.size + 1_000_000_000).formatted(.byteCount(style: .file).locale(Locale(identifier: "ru")))
+            failure = (model.id, "Освободите место на диске: нужно \(needed).")
             return onChange()
         }
         self.model = model
@@ -66,7 +68,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
         MainActor.assumeIsolated {
             guard downloadTask == task, let model else { return }
             guard (downloadTask.response as? HTTPURLResponse).map({ 200..<300 ~= $0.statusCode }) == true else {
-                return finish("Сервер не отдал файл. Попробуйте позже")
+                return finish("Сервер не отдал файл. Попробуйте позже.")
             }
             let part = Model.folder.appending(path: model.file + ".part")
             do {
@@ -75,7 +77,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
                 try? FileManager.default.removeItem(at: part)
                 try FileManager.default.moveItem(at: location, to: part)
             } catch {
-                return finish("Не удалось сохранить файл")
+                return finish("Не удалось сохранить файл.")
             }
             phase = .checking
             onChange()
@@ -87,7 +89,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
                     finish()
                 } else {
                     try? FileManager.default.removeItem(at: part)
-                    finish("Файл скачался с ошибкой. Попробуйте ещё раз")
+                    finish("Файл скачался с ошибкой. Попробуйте ещё раз.")
                 }
             }
         }
@@ -97,7 +99,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
         MainActor.assumeIsolated {
             guard let error, finished == task, let model else { return }
             if let data = (error as NSError).userInfo[NSURLSessionDownloadTaskResumeData] as? Data { resume = (model.id, data) }
-            finish("Загрузка прервалась. Проверьте интернет и попробуйте ещё раз")
+            finish("Загрузка прервалась. Проверьте интернет и попробуйте ещё раз.")
         }
     }
 

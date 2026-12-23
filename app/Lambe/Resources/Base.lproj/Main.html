@@ -9,54 +9,72 @@
 </head>
 <body>
     <header>
-        <img src="../Icon.png" width="72" height="72" alt="">
-        <p>Кнопка Lambe на панели браузера переводит страницу. Выделите слово, чтобы узнать, что оно значит.</p>
-    </header>
-    <section aria-labelledby="browsers">
-        <h2 id="browsers">Браузеры</h2>
-        <div class="row">
-            <h3>Safari</h3>
-            <p id="safari" role="status"></p>
-            <div class="action"><button data-post="open-preferences">Открыть настройки</button></div>
+        <img src="../Icon.png" width="48" height="48" alt="">
+        <div role="status">
+            <h1 id="state"></h1>
+            <p id="next"></p>
         </div>
-        <div class="row">
-            <h3>Chrome</h3>
-            <p id="chrome" role="status"></p>
-            <div id="chrome-guide" hidden>
-                <p>Если расширения ещё нет в Chrome, добавьте его:</p>
-                <ol>
-                    <li>Откройте в Chrome адрес <code>chrome://extensions</code></li>
-                    <li>Включите <span id="developer-mode">Developer mode</span> справа вверху</li>
-                    <li>Перетащите на страницу папку Chrome из Finder</li>
-                </ol>
+    </header>
+    <section aria-labelledby="models">
+        <h2 id="models">Модель перевода</h2>
+        <div class="group" role="radiogroup" aria-labelledby="models">
+            <div class="row model" data-id="4b">
+                <input type="radio" name="model" id="m4b" aria-describedby="d4b">
+                <div class="text">
+                    <label for="m4b">Быстрая <span class="quiet">TranslateGemma 4B<span class="size"></span></span></label>
+                    <p id="d4b"></p>
+                    <p class="note" role="status"></p>
+                </div>
+                <div class="action"></div>
+                <div class="progress" hidden><progress aria-label="Загрузка модели"></progress><span></span></div>
             </div>
-            <div class="action">
-                <button id="chrome-connect" data-post="chrome-connect" hidden>Подключить</button>
-                <button id="chrome-folder" data-post="chrome-folder" hidden>Показать папку</button>
-                <button id="chrome-disconnect" data-post="chrome-disconnect" hidden>Отключить</button>
+            <div class="row model" data-id="12b">
+                <input type="radio" name="model" id="m12b" aria-describedby="d12b">
+                <div class="text">
+                    <label for="m12b">Точная <span class="quiet">TranslateGemma 12B<span class="size"></span></span></label>
+                    <p id="d12b">Реже ошибается в смысле, но переводит медленнее.</p>
+                    <p id="memory" class="quiet" hidden></p>
+                    <p class="note" role="status"></p>
+                </div>
+                <div class="action"></div>
+                <div class="progress" hidden><progress aria-label="Загрузка модели"></progress><span></span></div>
             </div>
         </div>
     </section>
-    <fieldset>
-        <legend>Модель перевода</legend>
-        <div class="model" data-id="4b">
-            <input type="radio" name="model" id="m4b" aria-describedby="d4b">
-            <label for="m4b">Быстрая <span class="name">TranslateGemma 4B</span></label>
-            <p id="d4b">Подходит для повседневного чтения.</p>
-            <div class="action"></div>
+    <section aria-labelledby="browsers">
+        <h2 id="browsers">Браузеры</h2>
+        <div class="group">
+            <div class="row">
+                <div class="text">
+                    <h3>Safari</h3>
+                    <p id="safari" role="status"></p>
+                    <p id="access" class="quiet" hidden>Для объяснений нужен доступ ко всем сайтам.</p>
+                </div>
+                <div class="action"><button data-post="open-preferences" aria-label="Настройки Safari">Настройки</button></div>
+            </div>
+            <div class="row">
+                <div class="text">
+                    <h3>Chrome</h3>
+                    <p id="chrome" role="status"></p>
+                </div>
+                <div class="action">
+                    <button id="chrome-connect" data-post="chrome-connect" aria-label="Подключить Chrome" hidden>Подключить</button>
+                    <button id="chrome-disconnect" data-post="chrome-disconnect" aria-label="Отключить Chrome" hidden>Отключить</button>
+                </div>
+                <details id="chrome-guide" hidden>
+                    <summary>Как добавить расширение в Chrome</summary>
+                    <ol>
+                        <li>Откройте в Chrome адрес <code>chrome://extensions</code></li>
+                        <li>Включите <span id="developer-mode"></span> справа вверху</li>
+                        <li>Перетащите на страницу папку Chrome из Finder</li>
+                    </ol>
+                    <button data-post="chrome-folder">Показать папку</button>
+                </details>
+            </div>
         </div>
-        <div class="model" data-id="12b">
-            <input type="radio" name="model" id="m12b" aria-describedby="d12b">
-            <label for="m12b">Точная <span class="name">TranslateGemma 12B</span></label>
-            <p id="d12b">Реже ошибается в смысле, но переводит медленнее.</p>
-            <div class="action"></div>
-        </div>
-    </fieldset>
+    </section>
     <footer>
-        <div>
-            <span id="version"></span>
-            <label><input type="checkbox" id="updates"> Проверять автоматически</label>
-        </div>
+        <span id="version"></span>
         <button data-post="check-updates">Проверить обновления</button>
     </footer>
 </body>

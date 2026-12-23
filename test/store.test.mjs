@@ -66,6 +66,11 @@ test('версию на проверке не трогаем без --replace', 
   assert.equal((await run({ status: pending, version: '0.4.5' })).result, 'pending');
 });
 
+test('пока первая версия не вышла, магазин не трогаем', async () => {
+  assert.deepEqual(await run({ status: {} }), { result: 'first', actions: ['fetchStatus'] });
+  assert.deepEqual(await run({ status: {}, replace: true }), { result: 'first', actions: ['fetchStatus'] });
+});
+
 test('снятое расширение и отказ в доступе останавливают выпуск', async () => {
   await assert.rejects(run({ status: { ...live, takenDown: true } }), /снял/);
   await assert.rejects(run({ status: 403 }), /403 на fetchStatus: нет доступа/);

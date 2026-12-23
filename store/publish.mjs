@@ -26,6 +26,9 @@ export async function publish({ call, zip, version, unchangedSince, replace = fa
   if (status.warned) log('Google прислал предупреждение о нарушении. Подробности — в Developer Dashboard.');
   if (statusOnly) return 'status';
 
+  // Первую версию отправляют вручную, и API о её проверке не сообщает. Новая загрузка могла бы эту проверку сбить.
+  if (!live && !sent) return log('Первая версия ещё не опубликована. Когда Google её одобрит, запустите выпуск ещё раз.'), 'first';
+
   if (live === version) return log('Эта версия уже опубликована.'), 'published';
   const waiting = sent && ['PENDING_REVIEW', 'STAGED'].includes(sent.state);
   if (waiting && versionOf(sent) === version) return log('Эта версия уже отправлена на проверку.'), 'pending';

@@ -134,7 +134,7 @@ scripts/publish.sh
 - `store/account.json` в репозиторий не попадает: `{ "publisherId": "…", "itemId": "…", "serviceAccount": "…" }`.
 - `node store/publish.mjs --status` показывает, что сейчас в магазине. `scripts/publish.sh --replace` заменяет версию, которая ждёт проверки.
 - Первую версию загружают вручную: `node store/pack.mjs` собирает пакет, тексты лежат в `store/LISTING.md` и `store/PRIVACY.md`. Снимки делает `store/shots.mjs`.
-- Магазин даёт расширению свой ID. Его нужно добавить в `ChromeSetup.swift`, иначе приложение не ответит расширению из магазина.
+- ID расширения в магазине записан в `ChromeSetup.swift` (`storeID`): без него приложение не ответит расширению из магазина.
 
 ## Ограничения
 

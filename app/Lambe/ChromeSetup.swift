@@ -6,6 +6,8 @@ enum ChromeSetup {
     private static let host = "com.kotuke.lambe"
     /// Следует из поля key в chrome-manifest.json.
     private static let extensionID = "mfdjpcgjlpeomhgfboofolodaphacbha"
+    /// Этот ID расширению дал Chrome Web Store.
+    private static let storeID = "llpehjgjnncoambjafileepbfaaikpog"
     private static let registration = Model.home.appending(path: "Library/Application Support/Google/Chrome/NativeMessagingHosts/\(host).json")
 
     static let folder = Model.folder.appending(path: "Chrome", directoryHint: .isDirectory)
@@ -19,7 +21,7 @@ enum ChromeSetup {
             "description": "Lambë",
             "path": Bundle.main.url(forAuxiliaryExecutable: "lambe-host")!.path,
             "type": "stdio",
-            "allowed_origins": ["chrome-extension://\(extensionID)/"],
+            "allowed_origins": [extensionID, storeID].map { "chrome-extension://\($0)/" },
         ]
         try FileManager.default.createDirectory(at: registration.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .withoutEscapingSlashes]).write(to: registration)

@@ -2,6 +2,8 @@
 // поэтому разбор восстанавливает то, что можно восстановить без ущерба для смысла.
 // Файл не обращается к странице: его же проверяют тесты в Node.
 globalThis.__lambeMarkup = (() => {
+  const PAIRS = { '«': '»', '“': '”', '"': '"' };
+
   /*
    * Группа: { gaps: [строка, …], elements: [{ id, group, text, link }, …] }.
    * gaps[i] стоит перед elements[i], последний — в конце.
@@ -43,7 +45,7 @@ globalThis.__lambeMarkup = (() => {
   function parse(reply, group) {
     const [from, to] = range(group);
     const core = { gaps: group.gaps.slice(from, to + 1), elements: group.elements.slice(from, to) };
-    const out = tree(reply.trim(), core);
+    const out = tree(closeQuotes(reply.trim(), serialize(group)), core);
     if (!out || !repair(out, core)) return null;
     const untouched = (element) => ({ element, texts: [''], elements: [] });
     return {
@@ -54,6 +56,51 @@ globalThis.__lambeMarkup = (() => {
         ...group.elements.slice(to).map(untouched),
       ],
     };
+  }
+
+  /**
+   * Перед закрывающей меткой модель часто теряет вторую кавычку: <t1>«Аполлон-8</t1>.
+   * Пару возвращаем в конец того же элемента. Если кавычка не закрыта и в оригинале, ничего не меняем.
+   */
+  function closeQuotes(reply, source) {
+    if (unclosed(source).length) return reply;
+    // С конца, чтобы вставки не сдвигали остальные места; из двух в одном месте внешняя встаёт правее.
+    const lost = unclosed(reply).filter(({ end }) => end !== null).sort((a, b) => b.end - a.end || a.at - b.at);
+    for (const { mark, end } of lost) {
+      const inside = reply.slice(0, end).replace(/[\s,;:]+$/, '');
+      reply = inside + PAIRS[mark] + reply.slice(inside.length);
+    }
+    return reply;
+  }
+
+  /** Незакрытые кавычки; end — конец содержимого элемента, где стоит кавычка, вне элементов null. */
+  function unclosed(text) {
+    const open = [];
+    const lost = [];
+    const tags = [];
+    let before = ' ';
+    for (const m of text.matchAll(/<\/?t\d+>|[^]/g)) {
+      const mark = m[0];
+      if (mark.length > 1) {
+        if (mark[1] !== '/') { tags.push([]); continue; }
+        for (const quote of tags.pop() ?? []) quote.end ??= m.index;
+        continue;
+      }
+      const opens = mark in PAIRS && /[\s([{«“„"—–-]/.test(before);
+      if (opens) {
+        // Прямые кавычки друг в друга не вкладывают: прежняя осталась без пары.
+        const same = mark === '"' ? open.findIndex((quote) => quote.mark === mark) : -1;
+        if (same >= 0) lost.push(...open.splice(same, 1));
+        const quote = { mark, at: m.index, end: null };
+        open.push(quote);
+        tags.at(-1)?.push(quote);
+      } else {
+        const pair = open.findLastIndex((quote) => PAIRS[quote.mark] === mark);
+        if (pair >= 0) open.splice(pair, 1);
+      }
+      before = mark;
+    }
+    return [...lost, ...open];
   }
 
   function tree(text, group) {

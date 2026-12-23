@@ -59,7 +59,7 @@ enum Translator {
     /// Системное сообщение модель не поддерживает.
     /// Просьба сохранить метки в шаблон не входит, но без неё модель теряет их вдвое чаще.
     /// Заголовок страницы даёт контекст коротким строкам: без него «Constructor» — это «Строитель».
-    static func instruction(for text: String, from code: String, title: String, numbered: Bool) -> String {
+    static func instruction(for text: String, from code: String, title: String, numbered: Bool, brief: Bool = false) -> String {
         let source = name(code), result = name(target)
         let context = title.isEmpty ? "" : "The text is a fragment of the web page “\(title)”; use the terminology of that subject. "
         let tags = if numbered {
@@ -69,9 +69,10 @@ enum Translator {
         } else {
             ""
         }
+        let length = brief ? "The text is a short heading, label or name. Reply with its translation only, as short as the original: no definition, no alternatives, no notes in parentheses. " : ""
         return """
         You are a professional \(source) (\(code)) to \(result) (\(target)) translator. Your goal is to accurately convey the meaning and nuances of the original \(source) text while adhering to \(result) grammar, vocabulary, and cultural sensitivities.
-        Produce only the \(result) translation, without any additional explanations or commentary. \(context)\(tags)Please translate the following \(source) text into \(result):\n\n\n
+        Produce only the \(result) translation, without any additional explanations or commentary. \(context)\(tags)\(length)Please translate the following \(source) text into \(result):\n\n\n
         """
     }
 
@@ -84,8 +85,14 @@ enum Translator {
             : text
         do {
             let head = instruction(for: input, from: source, title: title, numbered: numbered)
-            let answer = try await generate(head, input, false).trimmingCharacters(in: .whitespacesAndNewlines)
-            let result = matchEnding(answer, to: input)
+            var answer = try await generate(head, input, false).trimmingCharacters(in: .whitespacesAndNewlines)
+            if isWordy(answer, for: input) {
+                let strict = instruction(for: input, from: source, title: title, numbered: numbered, brief: true)
+                answer = try await generate(strict, input, false).trimmingCharacters(in: .whitespacesAndNewlines)
+                // Название без перевода лучше справки на его месте.
+                if isWordy(answer, for: input) { return ["text": text] }
+            }
+            let result = matchEnding(withoutExtras(answer, for: input), to: input)
             return ["text": numbered ? restoreTags(result) : result]
         } catch Engine.Failure.tooLong {
             // Оборванный перевод хуже оригинала.
@@ -93,6 +100,30 @@ enum Translator {
         } catch {
             return failure(error)
         }
+    }
+
+    private static let marks = #/<\/?t\d+>|\[\/?\d+\]/#
+
+    /// Вместо перевода короткого названия модель иногда пишет о нём справку: её выдаёт длина.
+    private static func isWordy(_ answer: String, for source: String) -> Bool {
+        // Иероглиф или знак каны соответствует примерно четырём русским буквам.
+        let length = source.replacing(marks, with: "").unicodeScalars.reduce(0) { $0 + (0x3040...0x9FFF ~= $1.value || 0xAC00...0xD7AF ~= $1.value ? 4 : 1) }
+        guard length <= 80 else { return false }
+        // Двоеточие в конце — вступление к списку, которого на странице нет.
+        return answer.replacing(marks, with: "").count > max(40, length * 3) || (answer.hasSuffix(":") && !source.contains(#/[:：]/#))
+    }
+
+    /// Убирает то, что модель добавляет к короткому названию: пояснение «Kubernetes (кубернетис)» и кавычки вокруг него.
+    private static func withoutExtras(_ answer: String, for source: String) -> String {
+        guard source.replacing(marks, with: "").count <= 80 else { return answer }
+        var answer = answer
+        if !source.contains(#/[(（]/#) {
+            answer = answer.replacing(#/\s+\([^()<>\[\]]+\)(?=(?:<\/t\d+>|\[\/\d+\]|[\s.])*$)/#, with: "")
+        }
+        if !source.contains(#/["“”„«»「『]/#), let quoted = answer.wholeMatch(of: #/["«“]([^"«»“”]+)["»”]/#) {
+            answer = String(quoted.output.1)
+        }
+        return answer
     }
 
     /// Модель 12B ставит точку после заголовков и пунктов меню, даже если в оригинале её нет.

@@ -5,10 +5,14 @@ let args = CommandLine.arguments
 if let mode = ProcessInfo.processInfo.environment["FAKE"] { 
     // DELAY — секунды на один запрос: без задержки не видно, как идёт перевод.
     let delay = Double(ProcessInfo.processInfo.environment["DELAY"] ?? "") ?? 0
-    Translator.generate = { _, text, _ in
+    Translator.generate = { head, text, _ in
         try await Task.sleep(for: .seconds(delay))
         // Так модель отвечает на фрагмент, на котором зациклилась.
         if mode == "stuck", text.contains("Save changes") { throw Engine.Failure.tooLong }
+        // Так модель пишет справку вместо перевода названия, а на повторную просьбу добавляет пояснение.
+        if mode == "wordy", text.contains("Save changes") {
+            return head.contains("short heading") ? fake(text, mode: mode) + " (пояснение)" : "«Сохранить изменения» — надпись на кнопке, которая записывает правки в файл"
+        }
         return fake(text, mode: mode)
     }
  }
@@ -181,7 +185,7 @@ Task { @MainActor in
     if ProcessInfo.processInfo.environment["FAKE"] == "stuck" {
         await check("неудачный фрагмент остался как был", t + "return T('btn') === 'Save changes'")
     } else {
-        await check("кнопка переведена", t + "return ru(T('btn'))")
+        await check("кнопка переведена коротко", t + "return ru(T('btn')) && T('btn').length < 20")
     }
     // Копия без подгонки показывает размер, который был бы у запасного шрифта.
     let sizes = """

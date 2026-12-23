@@ -85,7 +85,7 @@ xcodebuild -project app/Lambe.xcodeproj -scheme Lambe -configuration Release -de
 ## Проверка
 
 ```bash
-node --test test/markup.test.mjs
+node --test test/markup.test.mjs test/store.test.mjs
 ```
 
 Стенд загружает расширение в WebKit без Safari. Сборка:
@@ -118,13 +118,23 @@ node test/chrome.mjs
 Без аргументов вместо модели работает `test/fake-host.mjs`. С настоящей моделью: `node test/chrome.mjs /Applications/Lambe.app/Contents/MacOS/lambe-host`.
 `IDLE=1` дополнительно проверяет, что программа закрывается после простоя.
 
-## Публикация
+## Выпуск
 
-- `store/LISTING.md` — что вписать в Chrome Web Store, `store/PRIVACY.md` — политика конфиденциальности.
-- `node store/pack.mjs` собирает пакет для магазина. Снимки делает `store/shots.mjs`, команда — в начале файла.
-- Магазин даст расширению свой ID. Его нужно добавить в `ChromeSetup.swift`, иначе приложение не ответит расширению из магазина.
-- Приложение для других Mac собирает `scripts/release.sh`: подпись Developer ID, заверение у Apple, `.dmg`. Профиль `notarytool` передают в `NOTARY_PROFILE`.
-  Обычная сборка подписана только для разработки.
+Поднимите версию в `extension/manifest.json`, `extension/chrome-manifest.json` и `MARKETING_VERSION` проекта, опишите изменения в `CHANGELOG.md`. Когда правки окажутся в `main`:
+
+```bash
+scripts/publish.sh
+```
+
+Команда проверяет код, собирает и заверяет `.dmg` у Apple, создаёт выпуск на GitHub и отправляет расширение в Chrome Web Store.
+Если само расширение не менялось, магазин пропускается. Прерванный выпуск можно запустить ещё раз.
+
+- Доступ к Apple — профиль `notarytool` с именем `kotuke-notary`, другой передают в `NOTARY_PROFILE`.
+- Доступ к магазину — вход в `gcloud` и сервисный аккаунт, добавленный в Developer Dashboard → Account. У вошедшего должна быть роль Service Account Token Creator. Ключ аккаунта не нужен.
+- `store/account.json` в репозиторий не попадает: `{ "publisherId": "…", "itemId": "…", "serviceAccount": "…" }`.
+- `node store/publish.mjs --status` показывает, что сейчас в магазине. `scripts/publish.sh --replace` заменяет версию, которая ждёт проверки.
+- Первую версию загружают вручную: `node store/pack.mjs` собирает пакет, тексты лежат в `store/LISTING.md` и `store/PRIVACY.md`. Снимки делает `store/shots.mjs`.
+- Магазин даёт расширению свой ID. Его нужно добавить в `ChromeSetup.swift`, иначе приложение не ответит расширению из магазина.
 
 ## Ограничения
 

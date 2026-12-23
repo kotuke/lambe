@@ -45,3 +45,25 @@ test('потерянная ссылка и перепутанные метки �
   assert.equal(parse('Смотрите <t1>документы <t2>или</t1> руководство</t2>', group), null);
   assert.equal(parse('Смотрите <t1></t1>документы или <t2>руководство</t2>', group), null);
 });
+
+test('кавычка, потерянная перед меткой, возвращается', () => {
+  const one = { gaps: ['Aboard ', ', they left.'], elements: [link(1, 'Apollo 8')] };
+  assert.equal(show(parse('На борту <t1>«Аполлона-8</t1>, они улетели.', one)), 'На борту {1:«Аполлона-8»}, они улетели.');
+  assert.equal(show(parse('На борту <t1>корабля "Аполлон-8,</t1> они улетели.', one)), 'На борту {1:корабля "Аполлон-8",} они улетели.');
+  const two = { gaps: ['', ' was in ', '.'], elements: [link(1, 'Gazprom'), link(2, 'Forbes')] };
+  assert.equal(show(parse('<t1>Компания "Газпром</t1> была в <t2>"Forbes</t2>.', two)), '{1:Компания "Газпром"} была в {2:"Forbes"}.');
+  assert.equal(show(parse('<t1>«Газпром</t1> была в <t2>«Forbes»</t2>.', two)), '{1:«Газпром»} была в {2:«Forbes»}.');
+  const deep = { gaps: ['', ''], elements: [{ id: 1, group: { gaps: ['The ', ' film'], elements: [em(2, 'Alien')] }, text: '', link: true }] };
+  assert.equal(show(parse('<t1>«Фильм <t2>"Чужой</t2> 1979 года</t1>', deep)), '{1:«Фильм {2:"Чужой"} 1979 года»}');
+  assert.equal(show(parse('<t1>Фильм <t2>«"Чужой</t2></t1>', deep)), '{1:Фильм {2:«"Чужой"»}}');
+});
+
+test('целые кавычки не меняются', () => {
+  const one = { gaps: ['Aboard ', ', they left.'], elements: [link(1, 'Apollo 8')] };
+  for (const text of ['На борту «<t1>Аполлона-8</t1>», они улетели.', 'На борту <t1>"Аполлона-8</t1>", они улетели.', 'На борту <t1>«Аполлона-8</t1> и других», они улетели.', 'Экран 13" и <t1>«Аполлон-8»</t1>', 'На борту „<t1>Аполлона-8“</t1>', 'На борту «Аполлона-8 <t1>улетели</t1>.']) {
+    assert.equal(show(parse(text, one)), text.replace('<t1>', '{1:').replace('</t1>', '}'));
+  }
+  // Цитата на несколько абзацев открывается в каждом, а закрывается только в последнем.
+  const long = { gaps: ['', ''], elements: [em(1, '“We left early')] };
+  assert.equal(show(parse('<t1>«Мы ушли рано</t1>', long)), '{1:«Мы ушли рано}');
+});

@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "Lambë",
+  "description": "Переводит страницы на русский и объясняет выделенное локальной моделью. Текст не покидает этот Mac.",
+  "version": "0.4.0",
+  "icons": {
+    "48": "images/icon-48.png",
+    "128": "images/chrome-128.png"
+  },
+  "background": {
+    "service_worker": "chrome.js"
+  },
+  "action": {
+    "default_title": "Перевести страницу",
+    "default_icon": {
+      "16": "images/icon-48.png",
+      "32": "images/icon-96.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": [
+        "explain.js",
+        "auto.js"
+      ]
+    }
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+T"
+      }
+    }
+  },
+  "permissions": [
+    "scripting",
+    "storage",
+    "nativeMessaging"
+  ],
+  "minimum_chrome_version": "127",
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAujxHOjehTgMcuEbtw2quZhjzSw65QRx9njTpjKJ+21ywA+9emYn4C9cGWfYyd6k9/dIAbaP4rvzgYG8DW6kCnHal882h2Vgr3Wq+fh3GZzlQy91HNZOULoyH9ZhlEXaxLkcDoPcnVMTjUKIT3lpyw3gknpw2ZbF3L9SHLcO8JMv9cb4vouvnoKTpulCrz9x+XT6U8A4yy3YIOmPzDGZ6OfWgsW/0HmziCfkO0ujYyEZjGImofvsZRIRZue+LNFMHXEsLA9DKBscXLo+taY/AP56A7jKUGi6rbdyfhiJBZvRftFaBxriZFSTsKnJqksbIVpxPGWDOH87vWQeKywuInQIDAQAB"
+}

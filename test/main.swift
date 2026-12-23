@@ -1,0 +1,246 @@
+import AppKit
+
+// Использование: harness <расширение> <страница> <папка для снимков> [check | auto]
+let args = CommandLine.arguments
+if let mode = ProcessInfo.processInfo.environment["FAKE"] { 
+    // DELAY — секунды на один запрос: без задержки не видно, как идёт перевод.
+    let delay = Double(ProcessInfo.processInfo.environment["DELAY"] ?? "") ?? 0
+    Translator.generate = { _, text, _ in
+        try await Task.sleep(for: .seconds(delay))
+        // Так модель отвечает на фрагмент, на котором зациклилась.
+        if mode == "stuck", text.contains("Save changes") { throw Engine.Failure.tooLong }
+        return fake(text, mode: mode)
+    }
+ }
+
+/// Подставная модель: заменяет латиницу кириллицей, настоящего перевода не даёт.
+/// `broken` теряет метки, `reorder` меняет их порядок.
+func fake(_ text: String, mode: String) -> String {
+    let tag = #/<t(\d+)>.*?<\/t\1>|\[(\d+)\].*?\[\/\2\]/#
+    var parts: [String] = []
+    var rest = text[...]
+    while let match = rest.firstMatch(of: tag) {
+        parts += [String(rest[..<match.range.lowerBound]), String(rest[match.range])]
+        rest = rest[match.range.upperBound...]
+    }
+    parts.append(String(rest))
+    if mode == "reorder" { parts.reverse() }
+    let marks = #/<\/?t\d+>|\[\/?\d+\]/#
+    let letters = Dictionary(uniqueKeysWithValues: zip("abcdefghijklmnopqrstuvwxyz", "абцдефгхижклмнопярстуввхыз"))
+    let cyrillic = { (part: Substring) in String(part.lowercased().map { letters[$0] ?? $0 }) }
+    let joined = parts.joined()
+    var result = ""
+    var position = joined.startIndex
+    for match in joined.matches(of: marks) {
+        result += cyrillic(joined[position..<match.range.lowerBound])
+        if mode != "broken" { result += joined[match.range] }
+        position = match.range.upperBound
+    }
+    return result + cyrillic(joined[position...])
+}
+
+/// Автоперевод: включить на одной странице, проверить на других страницах сайта, выключить.
+@MainActor func checkAuto(_ h: Harness, page: URL, out: String) async -> Int32 {
+    var failed = 0
+    func check(_ name: String, _ code: String) async {
+        let ok = (await h.js(code) as? NSNumber)?.boolValue == true
+        if !ok { failed += 1 }
+        print(ok ? "ok  " : "FAIL", name)
+    }
+    func go(_ name: String) async {
+        await h.go(to: page.deletingLastPathComponent().appending(path: name))
+        await h.settle()
+    }
+    let translated = "return /[а-яё]{3}/i.test(document.querySelector('h1').textContent)"
+    let original = "return !/[а-яё]/i.test(document.querySelector('h1').textContent)"
+    let panel = "return !!document.getElementById('lambe-toast')"
+    let noPanel = "return !document.getElementById('lambe-toast')"
+    // Середина переключателя: панель стоит в правом нижнем углу, переключатель — в её углу.
+    let flip = { h.click(x: h.webView.bounds.width - 52, y: h.webView.bounds.height - 45) }
+
+    func expect(_ name: String, _ ok: Bool) {
+        if !ok { failed += 1 }
+        print(ok ? "ok  " : "FAIL", name)
+    }
+    let icon = h.icon()
+    await check("без нажатия страница не переведена", original)
+    await check("без нажатия панели нет", noPanel)
+    h.press()
+    try? await Task.sleep(for: .seconds(1))
+    if ProcessInfo.processInfo.environment["DELAY"] != nil {
+        for step in 1...2 {
+            await h.snapshot("\(out)/progress-\(step).png")
+            try? h.icon()?.write(to: URL(fileURLWithPath: "\(out)/icon-\(step).tiff"))
+            expect("на кнопке кольцо, снимок \(step)", icon != nil && h.icon() != icon)
+            try? await Task.sleep(for: .milliseconds(800))
+        }
+        await go("page-ru.html")
+        expect("переход посреди перевода убирает кольцо", h.icon() == icon)
+        await go("page.html")
+        h.press()
+        try? await Task.sleep(for: .seconds(1))
+    }
+    await h.settle()
+    await check("кнопка переводит страницу", translated)
+    expect("после перевода кольца нет", h.icon() == icon)
+    await check("панель с переключателем видна", panel)
+    await h.snapshot("\(out)/panel-manual.png")
+    flip()
+    try? await Task.sleep(for: .milliseconds(700))
+    await h.snapshot("\(out)/panel-enabled.png")
+
+    await go("page-next.html")
+    await check("следующая страница переведена сама", translated)
+    await check("панель сообщает об автопереводе", panel)
+    await h.snapshot("\(out)/panel-auto.png")
+    try? await Task.sleep(for: .seconds(6))
+    await check("панель исчезла сама", noPanel)
+
+    await go("page-ru.html")
+    await check("русская страница не тронута", "return document.body.textContent.includes('The quick brown fox')")
+    await check("на русской странице нет панели", noPanel)
+
+    await go("page-next.html")
+    h.press()
+    try? await Task.sleep(for: .seconds(1))
+    await check("кнопка вернула оригинал", original)
+    await check("переключатель доступен и после возврата", panel)
+    await h.snapshot("\(out)/panel-original.png")
+    // Кнопка в панели стоит на одном месте, меняется только надпись.
+    let button = { h.click(x: h.webView.bounds.width - 250, y: h.webView.bounds.height - 78) }
+    button()
+    try? await Task.sleep(for: .seconds(1))
+    await check("кнопка в панели вернула перевод", translated)
+    await h.snapshot("\(out)/panel-back.png")
+    button()
+    try? await Task.sleep(for: .seconds(1))
+    await check("та же кнопка снова показала оригинал", original)
+    flip()
+    try? await Task.sleep(for: .milliseconds(700))
+    await h.snapshot("\(out)/panel-disabled.png")
+
+    await go("page.html")
+    await check("после выключения страница не переводится", original)
+    await check("после выключения панели нет", noPanel)
+    h.printErrors()
+    print(failed == 0 ? "Все проверки прошли" : "Не прошло: \(failed)")
+    return failed == 0 ? 0 : 1
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+
+Task { @MainActor in
+    let h = Harness()
+    do { try await h.open(extensionAt: args[1], page: URL(string: args[2])!) } catch { print("Не загрузилось:", (error as NSError).domain, (error as NSError).code, error.localizedDescription, (error as NSError).userInfo); exit(1) }
+    let out = args[3]
+    await h.snapshot("\(out)/before.png")
+    if args.contains("auto") { exit(await checkAuto(h, page: URL(string: args[2])!, out: out)) }
+    let html = "return document.body.innerHTML"
+    let before = await h.js(html) as? String
+    let start = Date()
+    h.press()
+    if !args.contains("check") {
+        try? await Task.sleep(for: .seconds(1))
+        await h.settle(limit: 500)
+        print("абзацев с метками \(h.tagged), повторов \(h.retries)")
+        print(String(format: "запросов %d, до остановки %.1f с (из них 2 с ожидания), среднее время запроса %.2f с", h.requests, Date().timeIntervalSince(start), h.nativeTime / Double(max(1, h.requests))))
+        print("абзацев <p>, <li> на виду и без перевода:", await h.js("const all = [...document.querySelectorAll('p, li')].filter(e => e.checkVisibility() && /[a-z]{3}.*[a-z]{3}/i.test(e.textContent)); const left = all.filter(e => !/[а-яё]{2}/i.test(e.textContent)); return all.length + ', ' + left.length + ' ' + left.slice(0, 6).map(e => e.textContent.trim().slice(0, 60)).join(' | ')") ?? "nil")
+        await h.snapshot("\(out)/after.png")
+        h.printErrors()
+        _ = await h.js("scrollTo(0, 2500)")
+        try? await Task.sleep(for: .seconds(1))
+        await h.settle()
+        await h.snapshot("\(out)/scrolled.png")
+        if args.count > 5 { await h.explain(args[4], in: args[5], snapshot: "\(out)/explain") }
+        exit(0)
+    }
+
+    var failed = 0
+    func check(_ name: String, _ code: String) async {
+        let value = await h.js(code)
+        let ok = (value as? NSNumber)?.boolValue == true
+        if !ok { failed += 1 }
+        print(ok ? "ok  " : "FAIL", name)
+        if !ok, let id = code.firstMatch(of: try! Regex("T\\('(\\w+)'\\)"))?.output[1].substring { print("     ", await h.js("return document.getElementById('\(id)')?.outerHTML") ?? "nil") }
+    }
+    let t = "const T = id => document.getElementById(id).textContent; const ru = s => /[а-яё]{2}/i.test(s) && !/[a-z]{3}/i.test(s);"
+    _ = await h.js("window.link = document.getElementById('link'); window.clicks = 0; link.addEventListener('click', e => { e.preventDefault(); clicks++ })")
+    try? await Task.sleep(for: .seconds(1))
+    await h.settle()
+    await h.snapshot("\(out)/after.png")
+    h.printErrors()
+
+    await check("заголовок переведён", t + "return ru(T('h1'))")
+    await check("шрифт прежний", "return getComputedStyle(document.getElementById('h1')).fontFamily.includes('Avenir Next')")
+    await check("ссылка внутри фразы жива", t + "link.click(); return ru(T('links')) && link.isConnected && clicks === 1 && ru(link.textContent)")
+    await check("код не тронут", t + "return T('code').includes('npm install') && T('code').includes('localhost:3000') && /[а-я]{3}/.test(T('code'))")
+    await check("сноски на месте", t + "return ru(T('refs')) && document.querySelectorAll('#refs sup a').length === 2 && T('refs').includes('[1]')")
+    await check("перенос строки сохранён", t + "return ru(T('br')) && document.querySelectorAll('#br br').length === 1")
+    await check("меню переведено", t + "return ru(T('nav')) && document.querySelectorAll('#nav a').length === 3")
+    if ProcessInfo.processInfo.environment["FAKE"] == "stuck" {
+        await check("неудачный фрагмент остался как был", t + "return T('btn') === 'Save changes'")
+    } else {
+        await check("кнопка переведена", t + "return ru(T('btn'))")
+    }
+    // Копия без подгонки показывает размер, который был бы у запасного шрифта.
+    let sizes = """
+    const el = document.getElementById('latin'), plain = el.cloneNode(true);
+    for (const node of [plain, ...plain.querySelectorAll('*')]) { node.removeAttribute('style'); node.removeAttribute('id'); }
+    plain.style.cssText = 'font-family:LatinOnly,"Times New Roman"'; plain.querySelector('code').style.fontFamily = 'Courier New';
+    el.after(plain);
+    const w = (root, s) => root.querySelector(s)?.getBoundingClientRect().width;
+    const text = (root) => { const range = document.createRange(); range.selectNodeContents(root.firstChild); return range.getBoundingClientRect().width; };
+    const ratio = { text: text(el) / text(plain), b: w(el, 'b') / w(plain, 'b'), code: w(el, 'code') / w(plain, 'code') };
+    plain.remove();
+    """
+    print("     подгонка:", await h.js(sizes + "return JSON.stringify(ratio)") ?? "nil")
+    await check("размер запасного шрифта подогнан", sizes + "return ratio.text > 1.15 && !(ratio.b < 1.15) && Math.abs(ratio.code - 1) < 0.01")
+    await check("русский абзац не тронут", t + "return T('ru') === 'Этот абзац уже написан на русском языке, его трогать не нужно.'")
+    await check("notranslate не тронут", t + "return T('nt') === 'Do not translate this sentence.'")
+    await check("pre не тронут", t + "return T('pre') === 'const answer = 42; // the answer'")
+    await check("скрытое меню ждёт", t + "return T('menu') === 'Hidden menu item'")
+    await check("дальний абзац переведён без прокрутки", t + "return ru(T('far'))")
+
+    _ = await h.js("document.getElementById('menu').className = ''; document.getElementById('live').innerHTML = '<p>A new comment has <a href=\"#z\">just arrived</a></p>'; document.querySelector('#h1').firstChild.nodeValue = 'The heading was updated by the page'")
+    try? await Task.sleep(for: .seconds(1))
+    await h.settle()
+    await check("открытое меню переведено", t + "return ru(T('menu'))")
+    await check("добавленный текст переведён", t + "return ru(T('live')) && !!document.querySelector('#live a')")
+    await check("обновлённый заголовок переведён", t + "return ru(T('h1'))")
+
+    let count = h.requests
+    try? await Task.sleep(for: .seconds(2))
+    if h.requests != count { failed += 1; print("FAIL в покое идут запросы") } else { print("ok   в покое запросов нет") }
+
+    _ = await h.js("document.getElementById('menu').className = 'menu'; document.getElementById('live').innerHTML = ''")
+    try? await Task.sleep(for: .seconds(1))
+    h.press()
+    try? await Task.sleep(for: .seconds(1))
+    let restored = await h.js(html) as? String
+    let expected = before?.replacingOccurrences(of: "Keep your data where it belongs", with: "The heading was updated by the page")
+    if restored == expected { print("ok   оригинал восстановлен дословно") } else { failed += 1; print("FAIL оригинал восстановлен дословно\n", restored ?? "nil") }
+
+    let cross = await h.explain("installing the package", in: "#links", snapshot: "\(out)/explain")
+    let opened = "return !!document.getElementById('lambe-explain')"
+    let closed = "return !document.getElementById('lambe-explain')"
+    await check("подсказка открылась", opened)
+    if let cross { h.click(x: cross.x, y: cross.y) }
+    try? await Task.sleep(for: .milliseconds(300))
+    await check("подсказка закрылась крестиком", closed)
+    await h.explain("installing the package", in: "#links", snapshot: "\(out)/explain")
+    await check("подсказка открылась снова", opened)
+    h.click(x: 20, y: 20)
+    try? await Task.sleep(for: .milliseconds(300))
+    await check("подсказка закрылась щелчком мимо", closed)
+
+    let cachedStart = h.requests
+    _ = await h.js("scrollTo(0, 0)")
+    h.press()
+    try? await Task.sleep(for: .seconds(2))
+    await check("повторный перевод", t + "return ru(T('links'))")
+    print("     запросов к модели при повторе:", h.requests - cachedStart)
+    print(failed == 0 ? "Все проверки прошли" : "Не прошло: \(failed)")
+    exit(failed == 0 ? 0 : 1)
+}
+app.run()

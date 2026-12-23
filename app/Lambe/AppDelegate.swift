@@ -1,0 +1,19 @@
+import Cocoa
+
+@main
+class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let window = sender.windows.first { $0.contentViewController is ViewController }
+        guard let controller = window?.contentViewController as? ViewController, controller.downloader.isBusy else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "Модель ещё скачивается"
+        alert.informativeText = "Если закрыть Lambë, загрузку придётся начать заново."
+        alert.addButton(withTitle: "Продолжить загрузку")
+        alert.addButton(withTitle: "Закрыть")
+        if alert.runModal() == .alertSecondButtonReturn { return .terminateNow }
+        window?.makeKeyAndOrderFront(nil)
+        return .terminateCancel
+    }
+}

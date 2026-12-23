@@ -1,0 +1,29 @@
+# Политика конфиденциальности Lambë
+
+Lambë переводит веб-страницы на русский и объясняет выделенный текст. Всё это происходит на вашем Mac.
+
+**Что обрабатывается.** Когда вы переводите страницу или включили для сайта автоперевод, расширение читает текст страницы. Когда вы просите объяснить выделенное, оно читает выделенный текст и фразы рядом с ним. Текст передаётся только приложению Lambë на этом же Mac.
+
+**Что хранится.** Переводы вместе с исходным текстом лежат в памяти браузера до его закрытия, на диск расширение их не записывает. Список сайтов, для которых вы включили автоперевод, хранится в браузере. Сайт исчезает из списка, когда вы выключаете для него автоперевод. Весь список удаляется вместе с расширением.
+
+**Что отправляется в интернет.** Ни расширение, ни движок перевода никуда не отправляют ни текст, ни адреса страниц. Приложение Lambë выходит в сеть только затем, чтобы по вашей просьбе скачать модель с сайта Hugging Face. При скачивании Hugging Face видит ваш IP-адрес, как любой сайт.
+
+**Чего нет.** Мы не собираем статистику, не показываем рекламу, не продаём и не передаём данные третьим лицам.
+
+Вопросы: https://github.com/kotuke/lambe/issues
+
+# Lambë Privacy Policy
+
+Lambë translates web pages into Russian and explains selected text. All of this happens on your Mac.
+
+**What is processed.** When you translate a page, or have turned on automatic translation for a site, the extension reads the page text. When you ask for an explanation, it reads the selected text and the text around it. The text is passed only to the Lambë app on the same Mac.
+
+**What is stored.** Translations and their source text stay in browser memory until the browser quits. The extension does not write them to disk. The list of sites you chose to translate automatically is stored in the browser. A site is removed when you turn automatic translation off for it, and the whole list is removed with the extension.
+
+**What is sent over the internet.** Neither the extension nor the translation engine sends page text or addresses anywhere. The Lambë app goes online only to download a model from Hugging Face when you ask it to. Hugging Face then sees your IP address, as any website does.
+
+**What we don't do.** We collect no analytics, show no ads, and do not sell or share data with third parties.
+
+The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+
+Contact: https://github.com/kotuke/lambe/issues

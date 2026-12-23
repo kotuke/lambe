@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+    <title>Lambë</title>
+    <link rel="stylesheet" href="../Style.css">
+    <script src="../Script.js" defer></script>
+</head>
+<body>
+    <header>
+        <img src="../Icon.png" width="72" height="72" alt="">
+        <p>Кнопка Lambë на панели браузера переводит страницу. Выделите слово, чтобы узнать, что оно значит.</p>
+    </header>
+    <section aria-labelledby="browsers">
+        <h2 id="browsers">Браузеры</h2>
+        <div class="row">
+            <h3>Safari</h3>
+            <p id="safari" role="status"></p>
+            <div class="action"><button data-post="open-preferences">Открыть настройки</button></div>
+        </div>
+        <div class="row">
+            <h3>Chrome</h3>
+            <p id="chrome" role="status"></p>
+            <div id="chrome-guide" hidden>
+                <p>Если расширения ещё нет в Chrome, добавьте его:</p>
+                <ol>
+                    <li>Откройте в Chrome адрес <code>chrome://extensions</code></li>
+                    <li>Включите Developer mode справа вверху</li>
+                    <li>Перетащите на страницу папку Chrome из Finder</li>
+                </ol>
+            </div>
+            <div class="action">
+                <button id="chrome-connect" data-post="chrome-connect" hidden>Подключить</button>
+                <button id="chrome-folder" data-post="chrome-folder" hidden>Показать папку</button>
+                <button id="chrome-disconnect" data-post="chrome-disconnect" hidden>Отключить</button>
+            </div>
+        </div>
+    </section>
+    <fieldset>
+        <legend>Модель перевода</legend>
+        <div class="model" data-id="4b">
+            <input type="radio" name="model" id="m4b" aria-describedby="d4b">
+            <label for="m4b">Быстрая <span class="name">TranslateGemma 4B</span></label>
+            <p id="d4b">Подходит для повседневного чтения.</p>
+            <div class="action"></div>
+        </div>
+        <div class="model" data-id="12b">
+            <input type="radio" name="model" id="m12b" aria-describedby="d12b">
+            <label for="m12b">Точная <span class="name">TranslateGemma 12B</span></label>
+            <p id="d12b">Реже ошибается в смысле, но переводит медленнее.</p>
+            <div class="action"></div>
+        </div>
+    </fieldset>
+</body>
+</html>

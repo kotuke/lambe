@@ -1,0 +1,9 @@
+build/
+.DS_Store
+xcuserdata/
+# Снимки чужих страниц: в публичный репозиторий не кладём
+example.png
+design/font-size.png
+design/icon-modes.png
+design/names.png
+store/*.zip

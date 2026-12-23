@@ -37,7 +37,6 @@ button.primary:active { background: #165a4f; }
 .text p { margin-top: 1px; text-wrap: pretty; }
 .model input { flex: none; margin: 0; accent-color: var(--accent); }
 .model label { font-weight: 600; }
-label img { margin: -4px 1px -4px 3px; vertical-align: -.5px; }
 [switch] { flex: none; margin: 0; accent-color: var(--accent); }
 .quiet { font-weight: 400; color: var(--quiet); }
 .error { color: var(--error); }

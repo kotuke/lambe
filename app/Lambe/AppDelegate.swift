@@ -1,124 +1,118 @@
 import Cocoa
-import ServiceManagement
 import Sparkle
 
 @main
 class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     /// Раз в сутки проверяет выпуски на GitHub. Адрес и открытый ключ — в Info.plist.
     private lazy var updater = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: self)
+    private lazy var statusMenu = StatusMenu(app: self)
     private var window: NSWindowController?
-    /// Lambe запустила сама система, чтобы проверить обновления: окна и значка в Dock нет.
-    private var isBackground = CommandLine.arguments.contains("--check-updates")
-    /// В фоне нашлась новая версия, но пользователь её ещё не видел.
-    private var foundUpdate = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        guard isBackground else { return }
-        NSApp.setActivationPolicy(.accessory)
-        // Открытая Lambe проверяет обновления сама.
+        if hidesFromDock || LoginLaunch.isCurrent { NSApp.setActivationPolicy(.accessory) }
+        guard LoginLaunch.isCurrent else { return }
         let copies = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier!)
         if copies.contains(where: { $0 != .current }) { exit(0) }
+        if !LoginLaunch.isWanted {
+            LoginLaunch.cancel()
+            exit(0)
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard isBackground else {
-            showWindow()
-            updater.startUpdater()
-            updateBackgroundCheck()
-            return
-        }
-        let last = updater.updater.lastUpdateCheckDate ?? .distantPast
-        guard updater.updater.automaticallyChecksForUpdates, -last.timeIntervalSinceNow >= updater.updater.updateCheckInterval else { return NSApp.terminate(nil) }
+        _ = statusMenu
+        if !LoginLaunch.isCurrent { openWindow() }
         updater.startUpdater()
+        LoginLaunch.apply()
     }
 
-    /// Расписание фоновой проверки.
-    private let agent = SMAppService.agent(plistName: "com.kotuke.lambe.updates.plist")
+    // MARK: - Окно
 
-    /// Переключатель в окне. Кнопка «Проверить обновления» работает и без него.
-    var checksForUpdates: Bool {
-        get { updater.updater.automaticallyChecksForUpdates }
-        set {
-            updater.updater.automaticallyChecksForUpdates = newValue
-            updateBackgroundCheck()
-            // Проверку в фоне выключили в настройках системы: включить её снова можно только там.
-            if newValue, agent.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    @objc func openWindow() {
+        if window == nil {
+            window = NSStoryboard(name: "Main", bundle: nil).instantiateController(withIdentifier: "Main") as? NSWindowController
+            NotificationCenter.default.addObserver(self, selector: #selector(windowWillClose), name: NSWindow.willCloseNotification, object: window?.window)
         }
-    }
-
-    private func updateBackgroundCheck() {
-        // Копия на образе диска или в папке сборки скоро исчезнет, её не регистрируем.
-        guard Bundle.main.bundlePath.contains("/Applications/") else { return }
-        if checksForUpdates {
-            if agent.status == .notRegistered || agent.status == .notFound { try? agent.register() }
-        } else if agent.status != .notRegistered, !CommandLine.arguments.contains("--check-updates") {
-            // Lambe, которую запустила система, при этом закрылась бы. Тогда расписание уберёт следующий запуск.
-            try? agent.unregister()
-        }
-    }
-
-    private func showWindow() {
-        window = window ?? NSStoryboard(name: "Main", bundle: nil).instantiateController(withIdentifier: "Main") as? NSWindowController
+        showInDock()
         window?.showWindow(nil)
+        NSApp.activate()
+        if statusMenu.update != nil { updater.checkForUpdates(nil) }
     }
 
-    /// Пользователь открыл Lambe, пока она проверяла обновления в фоне.
+    /// Lambe остаётся в строке меню, поэтому страницу окна незачем держать в памяти. Исключение — идёт загрузка модели.
+    @objc private func windowWillClose(_ notification: Notification) {
+        guard let controller = window?.contentViewController as? ViewController, !controller.downloader.isBusy else { return }
+        NotificationCenter.default.removeObserver(self, name: NSWindow.willCloseNotification, object: window?.window)
+        controller.close()
+        window = nil
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        guard isBackground else { return true }
-        leaveBackground()
+        openWindow()
         return false
     }
 
-    func applicationDidBecomeActive(_ notification: Notification) {
-        if isBackground, foundUpdate { leaveBackground() }
-    }
-
-    private func leaveBackground() {
-        isBackground = false
-        NSApp.setActivationPolicy(.regular)
-        NSApp.dockTile.badgeLabel = nil
-        showWindow()
-        NSApp.activate()
-        if foundUpdate { updater.checkForUpdates(nil) }
-    }
-
-    @IBAction func checkForUpdates(_ sender: Any?) {
-        updater.checkForUpdates(sender)
-    }
-
-    // MARK: - Обновление в фоне
-
-    var supportsGentleScheduledUpdateReminders: Bool { true }
-
-    /// Любое окно программы, запущенной системой, выходит вперёд и перехватывает ввод. Поэтому в фоне окно
-    /// обновления не показываем, а напоминаем о нём значком в Dock.
-    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool { !isBackground }
-
-    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
-        guard isBackground, !handleShowingUpdate else { return }
-        foundUpdate = true
-        NSApp.setActivationPolicy(.regular)
-        NSApp.dockTile.badgeLabel = "1"
-        NSApp.requestUserAttention(.informationalRequest)
-    }
-
-    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
-        if isBackground { NSApp.terminate(nil) }
-    }
-
-    // MARK: - Завершение
-
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !isBackground }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let controller = window?.contentViewController as? ViewController, controller.downloader.isBusy else { return .terminateNow }
         let alert = NSAlert()
         alert.messageText = "Модель ещё скачивается"
-        alert.informativeText = "Если закрыть Lambe, загрузку придётся начать заново."
+        alert.informativeText = "Если завершить Lambe, загрузку придётся начать заново."
         alert.addButton(withTitle: "Продолжить загрузку")
-        alert.addButton(withTitle: "Закрыть")
+        alert.addButton(withTitle: "Завершить")
+        NSApp.activate()
         if alert.runModal() == .alertSecondButtonReturn { return .terminateNow }
         window?.window?.makeKeyAndOrderFront(nil)
         return .terminateCancel
+    }
+
+    // MARK: - Настройки из меню
+
+    private(set) var hidesFromDock: Bool {
+        get { UserDefaults.standard.bool(forKey: "HideFromDock") }
+        set { UserDefaults.standard.set(newValue, forKey: "HideFromDock") }
+    }
+
+    var checksForUpdates: Bool { updater.updater.automaticallyChecksForUpdates }
+
+    @objc func toggleDock() {
+        hidesFromDock.toggle()
+        showInDock()
+        // При смене режима система убирает окна программы назад.
+        guard let window = window?.window, window.isVisible else { return }
+        DispatchQueue.main.async {
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    /// После входа в систему Lambe не занимает место в Dock, пока пользователь не откроет окно.
+    private func showInDock() {
+        NSApp.setActivationPolicy(hidesFromDock ? .accessory : .regular)
+    }
+
+    @objc func toggleLogin() { LoginLaunch.toggle() }
+
+    @objc func toggleUpdates() { updater.updater.automaticallyChecksForUpdates.toggle() }
+
+    @IBAction func checkForUpdates(_ sender: Any?) {
+        updater.checkForUpdates(sender)
+    }
+
+    // MARK: - Обновление
+
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    /// Окно программы, запущенной системой, выходит вперёд и перехватывает ввод. Поэтому, пока пользователь
+    /// занят другим, напоминаем о новой версии точкой на значке.
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool { NSApp.isActive }
+
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        if !handleShowingUpdate { statusMenu.update = update.displayVersionString }
+    }
+
+    func standardUserDriverDidReceiveUserAttention(forUpdate update: SUAppcastItem) {
+        statusMenu.update = nil
     }
 }

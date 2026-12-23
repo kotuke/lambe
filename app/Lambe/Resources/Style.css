@@ -6,42 +6,47 @@
     --quiet: #6e6e73;
     --accent: #1f7a6b;
     --error: #b3261e;
+    --button: rgb(0 0 0 / .08);
+    --pressed: rgb(0 0 0 / .16);
 }
 
 @media (prefers-color-scheme: dark) {
-    :root { --line: rgb(255 255 255 / .16); --quiet: #aeaeb2; --accent: #5fc7b2; --error: #ff8a80; }
+    :root { --line: rgb(255 255 255 / .16); --quiet: #aeaeb2; --accent: #5fc7b2; --error: #ff8a80; --button: rgb(255 255 255 / .14); --pressed: rgb(255 255 255 / .24); }
 }
 
 [hidden] { display: none !important; }
 body { margin: 0; padding: 20px 28px 24px; font: 13px/18px -apple-system, sans-serif; }
-header { display: grid; justify-items: center; gap: 12px; text-align: center; }
-header p { margin: 0; max-width: 380px; text-wrap: balance; }
-button { flex: none; font: inherit; }
+p, h1, h2, h3 { margin: 0; font-size: 13px; }
+header { display: flex; align-items: center; gap: 14px; }
+header img { flex: none; }
+h1 { font-size: 17px; line-height: 22px; }
+header p { margin-top: 2px; text-wrap: pretty; }
+section { margin-top: 20px; }
+h2 { margin-bottom: 8px; font-weight: 600; }
 
-fieldset, section { margin: 20px 0 0; padding: 0; border: 0; }
-legend, h2 { margin: 0; padding: 0 0 8px; font-size: 13px; font-weight: 600; }
-.row { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
-.row + .row { margin-top: 8px; }
-.row h3, .row p { margin: 0; font-size: 13px; }
-.row .action { grid-area: 1 / 2 / span 2; margin: 0; }
-#chrome-guide { grid-column: 1 / -1; margin-top: 8px; }
-.row ol { margin: 2px 0 0; padding-left: 20px; }
-.row code { font: 12px ui-monospace, monospace; -webkit-user-select: text; cursor: text; }
-.model {
-    display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px;
-    padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
-}
-.model + .model { margin-top: 8px; }
-.model.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.model input { margin: 2px 0 0; accent-color: var(--accent); }
-.model label { font-weight: 600; }
-.name { margin-left: 4px; font-weight: 400; color: var(--quiet); }
-.model p, .action { grid-column: 2; }
-.model p { margin: 0; }
-.action { display: flex; align-items: center; gap: 10px; min-height: 24px; margin-top: 6px; color: var(--quiet); font-variant-numeric: tabular-nums; }
-.action progress { flex: 1; min-width: 60px; }
-.action button:last-child:not(:first-child) { margin-left: auto; }
+button { flex: none; padding: 3px 10px; border: 0; border-radius: 6px; background: var(--button); color: inherit; font: inherit; white-space: nowrap; }
+button:active { background: var(--pressed); }
+button:disabled { opacity: .5; }
+button.primary { background: #1f7a6b; color: #fff; }
+button.primary:active { background: #165a4f; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
+
+.group { border: 1px solid var(--line); border-radius: 10px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; padding: 11px 14px; }
+.row + .row { border-top: 1px solid var(--line); }
+.text { flex: 1; min-width: 0; }
+.text p { margin-top: 1px; text-wrap: pretty; }
+.model input { flex: none; margin: 0; accent-color: var(--accent); }
+label { font-weight: 600; }
+.quiet { font-weight: 400; color: var(--quiet); }
 .error { color: var(--error); }
-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; color: var(--quiet); }
-footer label { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-footer input { margin: 0; accent-color: var(--accent); }
+.progress { display: flex; flex: 0 0 100%; align-items: center; gap: 10px; margin-top: 6px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+progress { flex: 1; min-width: 60px; accent-color: var(--accent); }
+
+details { flex: 0 0 100%; margin-top: 6px; }
+summary { width: fit-content; color: var(--accent); }
+ol { margin: 4px 0 8px; padding-left: 20px; }
+code { font: 12px ui-monospace, monospace; -webkit-user-select: text; cursor: text; }
+
+footer { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; color: var(--quiet); }
+footer button { color: CanvasText; }

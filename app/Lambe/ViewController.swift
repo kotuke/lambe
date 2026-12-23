@@ -10,7 +10,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
 
     let downloader = Downloader()
     private var enabled: Bool?
-    private var chromeFailed = false
+    private var chromeError: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -25,8 +25,12 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        render()
         refresh()
+    }
+
+    /// Страница держит сообщения для контроллера, и без этого окно осталось бы в памяти.
+    func close() {
+        webView.configuration.userContentController.removeAllScriptMessageHandlers()
     }
 
     @objc private func refresh() {
@@ -43,6 +47,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         let current = Model.current?.id
         let models = Model.all.map { model -> [String: Any] in
             var item: [String: Any] = ["id": model.id, "size": model.size, "installed": model.isInstalled, "selected": model.id == current]
+            item["resumable"] = downloader.resumable == model.id
             if downloader.model?.id == model.id {
                 item["phase"] = downloader.phase == .checking ? "checking" : "loading"
                 item["received"] = downloader.received
@@ -55,14 +60,13 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
             // Safari и Chrome называют свои настройки на языке системы, поэтому инструкции зависят от него.
             "russian": Locale.preferredLanguages.first?.hasPrefix("ru") ?? false,
             "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
-            "updates": (NSApp.delegate as? AppDelegate)?.checksForUpdates ?? true,
             "busy": downloader.isBusy,
             "memory": ProcessInfo.processInfo.physicalMemory,
             "models": models,
             "chrome": [
                 "installed": ChromeSetup.isInstalled,
                 "connected": ChromeSetup.isConnected,
-                "failed": chromeFailed,
+                "error": chromeError as Any? ?? NSNull(),
             ],
         ]
         webView.callAsyncJavaScript("render(state)", arguments: ["state": state], in: nil, in: .page)
@@ -74,9 +78,6 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         switch body["action"] {
         case "check-updates":
             NSApp.sendAction(#selector(AppDelegate.checkForUpdates), to: nil, from: nil)
-        case "updates-on", "updates-off":
-            (NSApp.delegate as? AppDelegate)?.checksForUpdates = body["action"] == "updates-on"
-            render()
         case "open-preferences":
             SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionBundleIdentifier) { _ in }
         case "height":
@@ -87,13 +88,13 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
             frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
             window.setFrame(frame, display: true)
         case "chrome-connect":
-            chromeFailed = (try? ChromeSetup.connect()) == nil
+            chromeError = (try? ChromeSetup.connect()) == nil ? "Не удалось подключить Chrome. Попробуйте ещё раз." : nil
             render()
-            if !chromeFailed { NSWorkspace.shared.activateFileViewerSelecting([ChromeSetup.folder]) }
+            if chromeError == nil { NSWorkspace.shared.activateFileViewerSelecting([ChromeSetup.folder]) }
         case "chrome-folder":
             NSWorkspace.shared.activateFileViewerSelecting([ChromeSetup.folder])
         case "chrome-disconnect":
-            chromeFailed = (try? ChromeSetup.disconnect()) == nil
+            chromeError = (try? ChromeSetup.disconnect()) == nil ? "Не удалось отключить Chrome. Попробуйте ещё раз." : nil
             render()
         case "select":
             try? model?.select()
@@ -112,7 +113,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
     private func confirmRemoval(of model: Model) {
         guard let window = view.window else { return }
         let alert = NSAlert()
-        alert.messageText = "Удалить модель \(model.id.uppercased())?"
+        alert.messageText = model.id == "4b" ? "Удалить быструю модель?" : "Удалить точную модель?"
         alert.informativeText = "Освободится \(model.size.formatted(.byteCount(style: .file).locale(Locale(identifier: "ru")))). Модель можно скачать снова."
         alert.addButton(withTitle: "Удалить").hasDestructiveAction = true
         alert.addButton(withTitle: "Отмена")

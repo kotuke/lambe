@@ -18,6 +18,8 @@
         { "path": "AppDelegate.swift", "target-membership": [ "Lambe/compile-sources" ] },
         { "path": "ChromeSetup.swift", "target-membership": [ "Lambe/compile-sources" ] },
         { "path": "Downloader.swift", "target-membership": [ "Lambe/compile-sources" ] },
+        { "path": "LoginLaunch.swift", "target-membership": [ "Lambe/compile-sources" ] },
+        { "path": "StatusMenu.swift", "target-membership": [ "Lambe/compile-sources" ] },
         { "path": "ViewController.swift", "target-membership": [ "Lambe/compile-sources" ] },
         {
           "kind": "variant-group",

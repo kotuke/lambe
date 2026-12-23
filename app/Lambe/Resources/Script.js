@@ -4,23 +4,38 @@ const gigabytes = (bytes) => (bytes / 1e9).toLocaleString('ru', { minimumFractio
 // Для 12B система с меньшей памятью начнёт выгружать другие программы на диск.
 const MEMORY_FOR_12B = 16 * 2 ** 30;
 
-const SAFARI = {
-    true: 'Расширение включено.',
-    false: 'Расширение выключено. Включите Lambe:',
-    null: 'Включите Lambe:',
-};
+/** Что уже готово и что сделать дальше. */
+function summary({ models, enabled, chrome }) {
+    const loading = models.some((model) => model.phase);
+    const model = models.some((model) => model.installed);
+    if (model && enabled) return ['Всё готово', 'Кнопка Lambe на панели браузера переводит страницу. Чтобы узнать, что значит слово, выделите его и нажмите значок с вопросом.'];
+    // Добавлено ли расширение в Chrome, приложение узнать не может.
+    if (model && chrome.connected) return ['Почти готово', 'Проверьте, что расширение Lambe добавлено в Chrome.'];
+    if (model) return ['Остался один шаг', 'Включите Lambe в браузере.'];
+    const browser = enabled || chrome.connected;
+    if (loading) return ['Модель скачивается', browser ? 'Когда она скачается, можно будет переводить.' : 'Пока включите Lambe в браузере.'];
+    return browser ? ['Остался один шаг', 'Скачайте модель перевода.'] : ['Осталось два шага', 'Скачайте модель и включите Lambe в браузере.'];
+}
 
-function renderChrome({ installed, connected, failed }) {
+/** Не трогает текст, который не изменился: иначе VoiceOver читал бы его заново. */
+function setText(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+}
+
+let connected;
+
+function renderChrome(chrome) {
     const show = (id, visible) => { document.getElementById(id).hidden = !visible; };
-    document.getElementById('chrome').textContent =
-        failed ? 'Не удалось изменить настройки Chrome. Попробуйте ещё раз.'
-        : connected ? 'Подключён.'
-        : installed ? 'Не подключён.'
-        : 'Не установлен на этом Mac.';
-    show('chrome-guide', connected);
-    show('chrome-connect', installed && !connected);
-    show('chrome-folder', connected);
-    show('chrome-disconnect', connected);
+    const status = document.getElementById('chrome');
+    status.classList.toggle('error', Boolean(chrome.error));
+    setText(status, chrome.error
+        ?? (chrome.connected ? 'Подключение настроено.' : chrome.installed ? 'Не подключён.' : 'Не установлен на этом Mac.'));
+    show('chrome-guide', chrome.connected);
+    show('chrome-connect', chrome.installed && !chrome.connected);
+    show('chrome-disconnect', chrome.connected);
+    // Сразу после подключения шаги нужны, потом только мешают.
+    if (connected === false && chrome.connected) document.getElementById('chrome-guide').open = true;
+    connected = chrome.connected;
 }
 
 let height = 0;
@@ -34,59 +49,73 @@ function fitWindow() {
 }
 
 function render(state) {
+    const [title, next] = summary(state);
+    setText(document.getElementById('state'), title);
+    setText(document.getElementById('next'), next);
     document.getElementById('version').textContent = `Версия ${state.version}`;
-    document.getElementById('updates').checked = state.updates;
-    const path = state.russian ? 'Настройки → Расширения.' : 'Settings → Extensions.';
-    document.getElementById('safari').textContent = state.enabled ? SAFARI.true : `${SAFARI[state.enabled]} ${path}`;
+    const path = state.russian ? 'Настройки\u00a0→\u00a0Расширения' : 'Settings\u00a0→\u00a0Extensions';
+    setText(document.getElementById('safari'), state.enabled ? 'Расширение включено.' : `Включите Lambe: ${path}.`);
+    document.getElementById('access').hidden = !state.enabled;
     document.getElementById('developer-mode').textContent = state.russian ? '«Режим разработчика»' : 'Developer mode';
     renderChrome(state.chrome);
-    for (const model of state.models) {
-        const row = document.querySelector(`[data-id="${model.id}"]`);
-        const radio = row.querySelector('input');
-        radio.disabled = !model.installed;
-        radio.checked = model.selected;
-        row.classList.toggle('selected', model.selected);
-        renderAction(row.querySelector('.action'), model, state);
-    }
+
+    const first = !state.models.some((model) => model.installed);
+    setText(document.getElementById('d4b'), first ? 'Для начала подойдёт эта.' : 'Подходит для повседневного чтения.');
+    const memory = document.getElementById('memory');
+    memory.hidden = state.memory >= MEMORY_FOR_12B;
+    memory.textContent = `Нужно от 16 ГБ оперативной памяти, здесь ${Math.round(state.memory / 2 ** 30)} ГБ.`;
+    for (const model of state.models) renderModel(model, state, first);
     fitWindow();
 }
 
-function renderAction(box, model, state) {
-    const parts = [];
-    const text = (value, className = '') => Object.assign(document.createElement('span'), { textContent: value, className });
-    const button = (label, action) => {
-        const node = Object.assign(document.createElement('button'), { textContent: label });
-        node.dataset.action = action;
-        node.addEventListener('click', () => post(action, model.id));
-        return node;
-    };
-    if (model.phase) {
-        const checking = model.phase === 'checking';
-        const progress = document.createElement('progress');
-        progress.setAttribute('aria-label', 'Загрузка модели');
-        if (!checking) Object.assign(progress, { max: model.size, value: model.received });
-        parts.push(progress, text(checking ? 'Проверяю файл' : `${gigabytes(model.received)} из ${gigabytes(model.size)} ГБ`));
-        if (!checking) parts.push(button('Отменить', 'cancel'));
-    } else if (model.installed) {
-        parts.push(text(`${gigabytes(model.size)} ГБ на диске`));
-        if (!model.selected) parts.push(button('Удалить', 'remove'));
-    } else {
-        const load = button(`Скачать ${gigabytes(model.size)} ГБ`, 'download');
-        load.disabled = state.busy;
-        parts.push(load);
-        if (model.error) parts.push(text(model.error, 'error'));
-        else if (model.id === '12b' && state.memory < MEMORY_FOR_12B) parts.push(text('Этому Mac может не хватить памяти', 'error'));
+function renderModel(model, state, first) {
+    const row = document.querySelector(`[data-id="${model.id}"]`);
+    const radio = row.querySelector('input');
+    radio.hidden = !model.installed;
+    radio.checked = model.selected;
+    row.querySelector('.size').textContent = model.installed ? `, ${gigabytes(model.size)} ГБ` : '';
+
+    const note = row.querySelector('.note');
+    note.classList.toggle('error', Boolean(model.error));
+    setText(note, model.error ?? '');
+
+    const loading = model.phase === 'loading';
+    row.querySelector('.progress').hidden = !model.phase;
+    const progress = row.querySelector('progress');
+    if (loading) Object.assign(progress, { max: model.size, value: model.received });
+    else progress.removeAttribute('value');
+    row.querySelector('.progress span').textContent = loading ? `${gigabytes(model.received)} из ${gigabytes(model.size)} ГБ` : 'Проверяю файл';
+
+    const action = loading ? ['cancel', 'Отменить']
+        : model.phase || model.selected ? null
+        : model.installed ? ['remove', 'Удалить']
+        : ['download', model.resumable ? 'Продолжить' : `Скачать ${gigabytes(model.size)} ГБ`];
+    renderAction(row.querySelector('.action'), model, action, {
+        disabled: action?.[0] === 'download' && state.busy,
+        primary: first && !state.busy && model.id === '4b',
+    });
+}
+
+function renderAction(box, model, action, { disabled, primary }) {
+    if (!action) return box.replaceChildren();
+    const [name, label] = action;
+    // Состояние приходит несколько раз в секунду. Кнопка остаётся прежней, чтобы не терять фокус и нажатие.
+    let button = box.firstElementChild;
+    if (!button) {
+        button = document.createElement('button');
+        button.addEventListener('click', () => post(button.dataset.action, model.id));
+        box.append(button);
     }
-    // Состояние приходит несколько раз в секунду: фокус не должен сбрасываться.
-    const focused = box.contains(document.activeElement) && document.activeElement.dataset.action;
-    box.replaceChildren(...parts);
-    if (focused) box.querySelector(`[data-action="${focused}"]`)?.focus();
+    button.dataset.action = name;
+    button.disabled = disabled;
+    button.classList.toggle('primary', primary);
+    setText(button, label);
 }
 
 for (const button of document.querySelectorAll('[data-post]')) {
     button.addEventListener('click', () => post(button.dataset.post));
 }
-document.getElementById('updates').addEventListener('change', ({ target }) => post(target.checked ? 'updates-on' : 'updates-off'));
+document.getElementById('chrome-guide').addEventListener('toggle', fitWindow);
 for (const radio of document.querySelectorAll('.model input')) {
     radio.addEventListener('change', () => post('select', radio.closest('.model').dataset.id));
 }

@@ -168,8 +168,8 @@ globalThis.browser ??= globalThis.chrome;
 
     ui.card.removeAttribute('aria-busy');
     ui.answer.textContent = reply?.text || ({
-      model: 'Модель не скачана. Откройте приложение Lambë и скачайте её',
-      host: 'Chrome не подключён. Откройте приложение Lambë и нажмите «Подключить»',
+      model: 'Модель не скачана. Откройте приложение Lambe и скачайте её',
+      host: 'Chrome не подключён. Откройте приложение Lambe и нажмите «Подключить»',
     }[reply?.error] ?? 'Не удалось получить объяснение. Попробуйте ещё раз');
     place();
   }

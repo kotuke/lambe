@@ -24,7 +24,7 @@ globalThis.browser ??= chrome;
     opened.onDisconnect.addListener(() => {
       const reason = browser.runtime.lastError?.message ?? '';
       if (port === opened) port = null;
-      // Chrome не нашёл программу или не разрешил к ней обращаться: её подключает приложение Lambë.
+      // Chrome не нашёл программу или не разрешил к ней обращаться: её подключает приложение Lambe.
       const error = /not found|forbidden/i.test(reason) ? 'host' : 'other';
       for (const resolve of waiting.values()) resolve({ error, detail: reason });
       waiting.clear();

@@ -18,7 +18,7 @@ enum ChromeSetup {
         try copyExtension()
         let manifest: [String: Any] = [
             "name": host,
-            "description": "Lambë",
+            "description": "Lambe",
             "path": Bundle.main.url(forAuxiliaryExecutable: "lambe-host")!.path,
             "type": "stdio",
             "allowed_origins": [extensionID, storeID].map { "chrome-extension://\($0)/" },

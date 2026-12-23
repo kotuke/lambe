@@ -1,4 +1,4 @@
-Lambë использует:
+Lambe использует:
 
 llama.cpp — движок, который запускает модель. https://github.com/ggml-org/llama.cpp
 
@@ -78,5 +78,5 @@ Alcarin Tengwar — буква на иконке. SIL Open Font License 1.1, htt
 
 ----------------------------------------
 
-TranslateGemma — модель перевода. В приложение не входит: Lambë скачивает её с Hugging Face по просьбе пользователя.
+TranslateGemma — модель перевода. В приложение не входит: Lambe скачивает её с Hugging Face по просьбе пользователя.
 Gemma is provided under and subject to the Gemma Terms of Use found at https://ai.google.dev/gemma/terms

@@ -11,14 +11,14 @@
 
 **Description:**
 
-> Lambë переводит веб-страницы на русский прямо на вашем Mac. Текст страниц не уходит в интернет: переводит модель, которая работает на самом компьютере.
+> Lambe переводит веб-страницы на русский прямо на вашем Mac. Текст страниц не уходит в интернет: переводит модель, которая работает на самом компьютере.
 >
 > • Перевод на месте: шрифт, ссылки и вёрстка остаются прежними.
 > • Оригинал возвращается одной кнопкой.
 > • Автоперевод включается отдельно для каждого сайта.
 > • Выделите слово или фразу, нажмите на вопросительный знак — и получите короткое объяснение.
 >
-> Нужны Mac с Apple Silicon, macOS 15.4 или новее и бесплатное приложение Lambë: в нём работает модель. Скачать: https://github.com/kotuke/lambe/releases/latest
+> Нужны Mac с Apple Silicon, macOS 15.4 или новее и бесплатное приложение Lambe: в нём работает модель. Скачать: https://github.com/kotuke/lambe/releases/latest
 > После установки откройте приложение, скачайте модель (от 2,5 ГБ) и нажмите «Подключить» в строке Chrome.
 >
 > Модель может ошибаться: важное сверяйте с оригиналом.
@@ -37,7 +37,7 @@
 | --- | --- |
 | `scripting` | Inserts the translation script into the current tab when the user clicks the toolbar button or has turned on automatic translation for the site. |
 | `storage` | Stores the list of sites the user chose to translate automatically, and keeps finished translations in memory for the current browser session. |
-| `nativeMessaging` | Sends page text to the Lambë app on the same Mac, where the language model runs. The extension has no translation server. |
+| `nativeMessaging` | Sends page text to the Lambe app on the same Mac, where the language model runs. The extension has no translation server. |
 | Host permissions | The user can translate any site, turn on automatic translation for it, and select text on any page to get an explanation. Text is read only for these actions and is never sent over the network. |
 
 - **Remote code:** No, I am not using remote code.
@@ -47,9 +47,9 @@
 
 ## Test instructions
 
-> Lambë needs its free companion Mac app: the language model runs on the user's computer.
+> Lambe needs its free companion Mac app: the language model runs on the user's computer.
 > 1. On an Apple Silicon Mac, install https://github.com/kotuke/lambe/releases/latest
 > 2. In the app, download the "Быстрая" model (2.5 GB) and click «Подключить» in the Chrome row.
-> 3. Open any English page and click the Lambë button: the page is translated in place.
+> 3. Open any English page and click the Lambe button: the page is translated in place.
 > 4. Select a word and click the question mark to see an explanation.
 > Without the app, the extension asks the user to open it.

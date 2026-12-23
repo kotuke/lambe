@@ -1,3 +1,5 @@
+<img src="extension/images/icon-256.png" width="128" height="128" alt="Иконка Lambë">
+
 # Lambë
 
 Расширение для Safari и Chrome на Mac переводит открытую страницу на русский и объясняет выделенный текст.

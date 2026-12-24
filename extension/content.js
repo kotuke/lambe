@@ -608,6 +608,7 @@
         .switch:hover { background: #e6e6ea; }
         label { display: flex; align-items: center; gap: 12px; cursor: pointer; }
         label span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        label b { font-weight: inherit; }
         input { flex: none; margin: 0; accent-color: #1f7a6b; cursor: pointer; }
         /* Готовый переключатель есть только в Safari. */
         input.drawn { appearance: none; position: relative; width: 38px; height: 22px; border-radius: 11px; background: #8e8e93; transition: background .15s; }
@@ -616,12 +617,17 @@
         input.drawn:checked::after { transform: translateX(16px); }
         input:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { input.drawn, input.drawn::after { transition: none; } }
-        /* На телефоне панель ближе к краю экрана, а кнопки рассчитаны на палец. */
+        /* На телефоне панель во всю ширину внизу, управление одной строкой, а кнопки рассчитаны на палец. */
         @media (pointer: coarse) {
-          section { right: max(12px, env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); font-size: 16px; line-height: 22px; }
-          .close { width: 44px; height: 44px; margin: -11px -12px -11px 0; }
-          .switch { min-height: 44px; padding: 5px 16px; }
-          label { min-height: 44px; }
+          section { right: max(12px, env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 420px; max-width: calc(100vw - 24px);
+            grid-template-columns: auto 1fr; gap: 6px 16px; padding: 10px 14px 12px; border-radius: 22px; font-size: 16px; line-height: 22px; }
+          header { grid-column: 1 / -1; align-items: center; min-height: 32px; }
+          .close { width: 44px; height: 44px; margin: -6px -12px -6px 0; }
+          .ring { margin: 0; }
+          .switch { min-height: 44px; padding: 5px 16px; border-radius: 22px; font-weight: 500; }
+          label { min-height: 44px; gap: 8px; }
+          label span { text-align: right; }
+          label b { display: none; }
         }
         @media (prefers-color-scheme: dark) {
           section { color: #f5f5f7; background: #2c2c2e; box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .4); }
@@ -641,12 +647,13 @@
           </button>
         </header>
         <button class="switch" type="button"></button>
-        <label><span></span><input type="checkbox" switch></label>
+        <label><span>Всегда переводить <b></b></span><input type="checkbox" switch></label>
       </section>`;
     const find = (selector) => root.querySelector(selector);
     const built = { host, message: find('p'), ring: find('.ring'), section: find('section'), button: find('.switch'), label: find('label'), auto: find('input') };
     if (!('switch' in HTMLInputElement.prototype)) built.auto.className = 'drawn';
-    find('label span').textContent = `Всегда переводить ${site}`;
+    find('label b').textContent = site;
+    built.auto.ariaLabel = `Всегда переводить ${site}`;
     find('.close').addEventListener('click', hidePanel);
     built.button.addEventListener('click', toggle);
     built.auto.addEventListener('change', () => setAuto(built.auto.checked));
@@ -671,7 +678,9 @@
     panel.message.textContent = text;
     drawRing();
     panel.button.hidden = !controls;
-    panel.button.textContent = state === 'on' ? 'Показать оригинал' : 'Показать перевод';
+    // На телефоне кнопка стоит в одной строке с переключателем.
+    const [original, translation] = matchMedia('(pointer: coarse)').matches ? ['Оригинал', 'Перевод'] : ['Показать оригинал', 'Показать перевод'];
+    panel.button.textContent = state === 'on' ? original : translation;
     panel.label.hidden = !controls || !site;
     // Вне body: наблюдатель изменений её не видит, а разбор страницы не трогает.
     // Повторная вставка сбросила бы фокус с нажатой кнопки.

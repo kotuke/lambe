@@ -13,7 +13,11 @@ struct ContentView: View {
         }
     }
 
+    private struct TrialFailure: Error {}
+
     private static let extensionID = "com.kotuke.lambe.Extension"
+
+    static let downloader = Downloader()
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var languages: [PageLanguage] = []
@@ -23,19 +27,27 @@ struct ContentView: View {
     @State private var sample = "The borrow checker ensures that references never outlive the data they point to."
     @State private var result = ""
     @State private var translating = false
+    @State private var chosen = Model.current?.id
+    @State private var loading: (received: Int64, checking: Bool)?
+    @State private var failure: String?
+    @State private var deleting = false
 
     var body: some View {
         NavigationStack {
             Form {
                 modelSection
                 // Языки скачивает только обычная модель, Apple Intelligence знает их сразу.
-                if !AppleTranslator.usesIntelligence { languageSection }
+                if chosen == nil, !AppleTranslator.usesIntelligence { languageSection }
                 safariSection
                 trialSection
             }
             .navigationTitle("Lambe")
         }
         .tint(Color(red: 0.12, green: 0.48, blue: 0.42))
+        .onAppear {
+            Self.downloader.onChange = showDownload
+            Self.downloader.restore()
+        }
         .task(id: scenePhase) { if scenePhase == .active { await refresh() } }
         // Скачать язык можно только отсюда: расширению система не даёт показать запрос.
         .translationTask(download) { session in
@@ -52,15 +64,86 @@ struct ContentView: View {
 
     private var modelSection: some View {
         Section {
-            Text(modelName)
+            option(systemName, isOn: chosen == nil) {
+                Model.selectSystem()
+                showDownload()
+            }
+            if Model.isSupported {
+                if let loading {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(Self.ownName)
+                        if loading.checking {
+                            HStack {
+                                ProgressView()
+                                Text("Проверяю файл").foregroundStyle(.secondary)
+                            }
+                        } else {
+                            ProgressView(value: Double(loading.received), total: Double(Model.small.size)) { EmptyView() } currentValueLabel: {
+                                Text("\(Self.gigabytes(loading.received)) из \(Self.gigabytes(Model.small.size)) ГБ").monospacedDigit()
+                            }
+                        }
+                    }
+                    if !loading.checking { Button("Отменить загрузку", role: .cancel) { Self.downloader.cancel() } }
+                } else if Model.small.isInstalled {
+                    option(Self.ownName, isOn: chosen == Model.small.id) {
+                        try? Model.small.select()
+                        showDownload()
+                    }
+                    Button("Удалить \(Self.ownName)", role: .destructive) { deleting = true }
+                        .confirmationDialog("Удалить \(Self.ownName)?", isPresented: $deleting, titleVisibility: .visible) {
+                            Button("Удалить", role: .destructive) {
+                                Model.small.delete()
+                                showDownload()
+                            }
+                        } message: {
+                            Text("Освободится \(Self.gigabytes(Model.small.size)) ГБ. Переводить будет модель Apple.")
+                        }
+                } else {
+                    Button { Self.downloader.start(.small) } label: {
+                        Label("Скачать \(Self.ownName), \(Self.gigabytes(Model.small.size)) ГБ", systemImage: "arrow.down.circle")
+                    }
+                }
+            }
         } header: {
             Text("Модель перевода")
         } footer: {
-            Text("\(modelNote) Текст страниц не покидает устройство.")
+            VStack(alignment: .leading, spacing: 8) {
+                if let failure { Text(failure).foregroundStyle(.red) }
+                Text("\(chosen == nil ? modelNote : "Работает без интернета, языки скачивать не нужно.") Текст страниц не покидает устройство.")
+                if Model.isSupported, !Model.small.isInstalled, loading == nil {
+                    Text("\(Self.ownName) работает и без Apple Intelligence, но переводит медленнее модели Apple.")
+                }
+            }
         }
     }
 
-    private var modelName: String { AppleTranslator.usesIntelligence ? "Apple Intelligence" : "Обычная модель Apple" }
+    private func option(_ name: String, isOn: Bool, choose: @escaping () -> Void) -> some View {
+        Button(action: choose) {
+            HStack {
+                Text(name).foregroundStyle(Color.primary)
+                Spacer()
+                if isOn { Image(systemName: "checkmark").fontWeight(.semibold) }
+            }
+        }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func showDownload() {
+        let downloader = Self.downloader
+        loading = downloader.isBusy ? (downloader.received, downloader.phase == .checking) : nil
+        failure = downloader.failure?.text
+        chosen = Model.current?.id
+    }
+
+    private static let ownName = "TranslateGemma 4B"
+
+    private static func gigabytes(_ bytes: Int64) -> String {
+        (Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))
+    }
+
+    private var modelName: String { chosen == nil ? systemName : Self.ownName }
+
+    private var systemName: String { AppleTranslator.usesIntelligence ? "Apple Intelligence" : "Обычная модель Apple" }
 
     private var modelNote: String {
         switch SystemLanguageModel.default.availability {
@@ -157,13 +240,23 @@ struct ContentView: View {
         Task {
             let start = ContinuousClock.now
             do {
-                let text = try await AppleTranslator.translate(sample, page: Language.detect(sample)?.code ?? "en")
+                let page = Language.detect(sample)?.code ?? "en"
+                let text: String
+                if chosen == nil {
+                    text = try await AppleTranslator.translate(sample, page: page)
+                } else {
+                    let reply = await Translator.handle(["action": "translate", "text": sample, "lang": page])
+                    guard let answer = reply["text"] as? String else { throw TrialFailure() }
+                    text = answer
+                }
                 let seconds = (ContinuousClock.now - start) / .seconds(1)
                 result = "\(text)\n\(modelName), \(seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))) с"
             } catch AppleTranslator.Failure.notInstalled {
                 result = "Сначала скачайте язык этого текста."
             } catch AppleTranslator.Failure.unsupported {
                 result = "Переводчик Apple не знает этот язык."
+            } catch is TrialFailure {
+                result = "Не удалось перевести. Попробуйте ещё раз."
             } catch {
                 result = "Не удалось перевести: \(error.localizedDescription)"
             }

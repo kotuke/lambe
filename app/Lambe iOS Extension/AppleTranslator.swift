@@ -2,8 +2,8 @@ import Foundation
 import FoundationModels
 import Translation
 
-/// Переводит системной моделью Apple. Своя модель на iOS в память расширения не помещается,
-/// а системная работает в отдельном процессе. Сообщения те же, что у Translator на Mac.
+/// Переводит системной моделью Apple, пока в приложении не выбрана TranslateGemma. Скачивать для неё ничего не нужно,
+/// и память расширения она не занимает. Сообщения те же, что у Translator.
 nonisolated enum AppleTranslator {
     /// Модель Apple Intelligence, а где её нет — обычная: выбирает система.
     static let strategy = TranslationSession.Strategy.highFidelity
@@ -83,7 +83,7 @@ nonisolated enum AppleTranslator {
             #if targetEnvironment(simulator)
             // Переводчик Apple в симуляторе не работает. Подмена показывает, что страница обрабатывается.
             try await Task.sleep(for: .milliseconds(150))
-            return Self.imitate(text)
+            return AppleTranslator.imitate(text)
             #else
             let session = sessions[source] ?? TranslationSession(
                 installedSource: .init(identifier: source), target: .init(identifier: Language.target), preferredStrategy: strategy)
@@ -97,14 +97,14 @@ nonisolated enum AppleTranslator {
             }
             #endif
         }
-
-        #if targetEnvironment(simulator)
-        private static func imitate(_ text: String) -> String {
-            text.replacing(#/<\/?t\d+>|[A-Za-z]+/#) { match in
-                match.output.first == "<" ? String(match.output)
-                    : String(match.output).applyingTransform(.latinToCyrillic, reverse: false) ?? String(match.output)
-            }
-        }
-        #endif
     }
+
+    #if targetEnvironment(simulator)
+    static func imitate(_ text: String) -> String {
+        text.replacing(#/<\/?t\d+>|[A-Za-z]+/#) { match in
+            match.output.first == "<" ? String(match.output)
+                : String(match.output).applyingTransform(.latinToCyrillic, reverse: false) ?? String(match.output)
+        }
+    }
+    #endif
 }

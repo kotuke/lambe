@@ -16,7 +16,14 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
     /// Позволяет продолжить прерванную загрузку с того же места.
     private var resume: (id: String, data: Data)?
     var resumable: String? { resume?.id }
-    private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
+    #if os(iOS)
+    static let sessionID = "com.kotuke.lambe.models"
+    /// Экран гаснет раньше, чем скачаются 2,5 ГБ, поэтому загрузку ведёт система.
+    private static let configuration = URLSessionConfiguration.background(withIdentifier: sessionID)
+    #else
+    private static let configuration = URLSessionConfiguration.default
+    #endif
+    private lazy var session = URLSession(configuration: Self.configuration, delegate: self, delegateQueue: .main)
 
     func start(_ model: Model) {
         guard !isBusy else { return }
@@ -35,7 +42,39 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
         task = if let resume, resume.id == model.id { session.downloadTask(withResumeData: resume.data) }
             else { session.downloadTask(with: model.download) }
         resume = nil
+        task?.taskDescription = model.id
         task?.resume()
+        onChange()
+    }
+
+    #if os(iOS)
+    /// Находит загрузку, которую система продолжала без приложения, и файл, который не успели проверить.
+    func restore() {
+        guard !isBusy else { return }
+        session.getAllTasks { tasks in
+            DispatchQueue.main.async {
+                for case let found as URLSessionDownloadTask in tasks where found.state == .running { self.adopt(found) }
+                guard !self.isBusy, let model = Model.all.first(where: { FileManager.default.fileExists(atPath: $0.part.path) }) else { return self.onChange() }
+                self.model = model
+                self.check(model)
+            }
+        }
+    }
+
+    /// Ждёт, пока файл ляжет на место и пройдёт проверку: после выхода система снова усыпит приложение.
+    func settle() async {
+        restore()
+        for _ in 0..<25 {
+            try? await Task.sleep(for: .seconds(1))
+            if !isBusy { return }
+        }
+    }
+    #endif
+
+    /// После перезапуска приложения события приходят от загрузки, начатой раньше.
+    private func adopt(_ found: URLSessionDownloadTask) {
+        guard task == nil, phase == .idle, found.state != .canceling, let known = Model.all.first(where: { $0.id == found.taskDescription }) else { return }
+        (model, task, phase, received) = (known, found, .loading, found.countOfBytesReceived)
         onChange()
     }
 
@@ -56,6 +95,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
     nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData written: Int64,
                                 totalBytesWritten total: Int64, totalBytesExpectedToWrite expected: Int64) {
         MainActor.assumeIsolated {
+            adopt(downloadTask)
             guard downloadTask == task else { return }
             // Чаще, чем раз в 10 МБ, число на экране обновлять незачем.
             let before = received
@@ -66,31 +106,42 @@ final class Downloader: NSObject, URLSessionDownloadDelegate {
 
     nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         MainActor.assumeIsolated {
+            adopt(downloadTask)
             guard downloadTask == task, let model else { return }
             guard (downloadTask.response as? HTTPURLResponse).map({ 200..<300 ~= $0.statusCode }) == true else {
                 return finish("Сервер не отдал файл. Попробуйте позже.")
             }
-            let part = Model.folder.appending(path: model.file + ".part")
             do {
                 // Система удалит временный файл сразу после выхода из этого метода.
                 try FileManager.default.createDirectory(at: Model.folder, withIntermediateDirectories: true)
-                try? FileManager.default.removeItem(at: part)
-                try FileManager.default.moveItem(at: location, to: part)
+                try? FileManager.default.removeItem(at: model.part)
+                try FileManager.default.moveItem(at: location, to: model.part)
             } catch {
                 return finish("Не удалось сохранить файл.")
             }
-            phase = .checking
-            onChange()
-            Task {
-                if await Self.digest(of: part) == model.sha256,
-                   (try? FileManager.default.moveItem(at: part, to: model.url)) != nil {
-                    // Модель скачивают, чтобы ею пользоваться, поэтому сразу её и включаем.
-                    try? model.select()
-                    finish()
-                } else {
-                    try? FileManager.default.removeItem(at: part)
-                    finish("Файл скачался с ошибкой. Попробуйте ещё раз.")
-                }
+            check(model)
+        }
+    }
+
+    private func check(_ model: Model) {
+        phase = .checking
+        onChange()
+        Task {
+            if await Self.digest(of: model.part) == model.sha256,
+               (try? FileManager.default.moveItem(at: model.part, to: model.url)) != nil {
+                #if os(iOS)
+                // Модель скачивается заново, в резервной копии она не нужна.
+                var url = model.url
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try? url.setResourceValues(values)
+                #endif
+                // Модель скачивают, чтобы ею пользоваться, поэтому сразу её и включаем.
+                try? model.select()
+                finish()
+            } else {
+                try? FileManager.default.removeItem(at: model.part)
+                finish("Файл скачался с ошибкой. Попробуйте ещё раз.")
             }
         }
     }

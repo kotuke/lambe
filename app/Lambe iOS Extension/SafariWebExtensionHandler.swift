@@ -6,7 +6,8 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let message = item?.userInfo?[SFExtensionMessageKey] as? [String: Any] ?? [:]
         Task {
             let reply = NSExtensionItem()
-            reply.userInfo = [SFExtensionMessageKey: await AppleTranslator.handle(message)]
+            let answer = Model.current == nil ? await AppleTranslator.handle(message) : await Translator.handle(message)
+            reply.userInfo = [SFExtensionMessageKey: answer]
             context.completeRequest(returningItems: [reply])
         }
     }

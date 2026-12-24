@@ -1,7 +1,8 @@
 import Foundation
+import NaturalLanguage
 
 /// Составляет запросы к модели и разбирает ответы. Общий для расширения Safari и проверочного стенда.
-enum Translator {
+nonisolated enum Translator {
     static let target = Language.target
     /// Стенд подменяет модель, чтобы проверять страницу отдельно от качества перевода.
     nonisolated(unsafe) static var generate: @Sendable (_ head: String, _ text: String, _ urgent: Bool) async throws -> String = {
@@ -74,11 +75,37 @@ enum Translator {
             let result = matchEnding(withoutExtras(answer, for: input), to: input)
             return ["text": numbered ? Language.restoreTags(result) : result]
         } catch Engine.Failure.tooLong {
-            // Оборванный перевод хуже оригинала.
-            return ["text": text]
+            // Абзац не поместился или модель зациклилась: по частям обычно получается.
+            guard let (first, second) = halves(of: text) else {
+                // Оборванный перевод хуже оригинала.
+                return ["text": text]
+            }
+            var result = ""
+            for part in [first, second] {
+                let reply = await translate(part, pageLanguage: pageLanguage, title: title, numbered: numbered)
+                guard let translated = reply["text"] as? String else { return reply }
+                result += (result.isEmpty ? "" : " ") + translated
+            }
+            return ["text": result]
         } catch {
             return failure(error)
         }
+    }
+
+    /// Делит текст между предложениями ближе к середине. Метки не разрывает: каждая пара остаётся в своей части.
+    static func halves(of text: String) -> (String, String)? {
+        let sentences = NLTokenizer(unit: .sentence)
+        sentences.string = text
+        let middle = text.count / 2
+        let cut = sentences.tokens(for: text.startIndex..<text.endIndex).dropFirst().map(\.lowerBound)
+            .filter { cut in
+                let before = text[..<cut]
+                return before.matches(of: #/<t\d+>/#).count == before.matches(of: #/<\/t\d+>/#).count && !before.contains(#/<\/?t?\d*$/#)
+            }
+            .min { abs(text.distance(from: text.startIndex, to: $0) - middle) < abs(text.distance(from: text.startIndex, to: $1) - middle) }
+        guard let cut else { return nil }
+        let parts = [text[..<cut], text[cut...]].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return parts.contains("") ? nil : (parts[0], parts[1])
     }
 
     private static let marks = #/<\/?t\d+>|\[\/?\d+\]/#

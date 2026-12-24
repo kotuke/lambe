@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Собирает картинки README в docs/images, светлые и тёмные. Нужен Pillow.
+"""Собирает картинки README в docs/images, светлые и тёмные, и снимки для App Store в store/images. Нужен Pillow.
 
     python3 scripts/readme-images.py <папка со снимками>
 
@@ -145,6 +145,16 @@ def row(theme, name, items, w=2160, margin=110, gap=70, captions=True):
     save(c, name, theme)
 
 
+def store(number, name, theme, title):
+    """Снимок для App Store, iPhone 6,9 дюйма: 1320×2868, без прозрачности."""
+    t = THEMES[theme]
+    c = gradient(1320, 2868, t["stops"])
+    ImageDraw.Draw(c).multiline_text((660, 270), title, font=font(92, "Bold"), fill=t["text"], anchor="mm", align="center", spacing=24)
+    iphone = phone(f"ios/{name}", theme, 1040)
+    place(c, iphone, (1320 - iphone.width) // 2, 500, t["shadow"])
+    c.convert("RGB").save(ROOT / f"store/images/iphone-{number}.png", optimize=True)
+
+
 for theme in THEMES:
     edge = THEMES[theme]["edge"]
     save(hero(theme), "hero", theme)
@@ -158,3 +168,7 @@ for theme in THEMES:
 # Картинка для ссылок на репозиторий: GitHub принимает PNG, 1280×640. Загружают её вручную: Settings → Social preview.
 social = hero("dark", h=1080, mac_width=1210, phone_width=370).convert("RGB").resize((1280, 640), Image.LANCZOS)
 social.save(OUT / "social.png", optimize=True)
+
+store(1, "page", "light", "Перевод страниц\nпрямо в Safari")
+store(2, "menu", "dark", "Оригинал и автоперевод\nв одном меню")
+store(3, "window", "light", "Три модели на выбор,\nтекст остаётся на iPhone")

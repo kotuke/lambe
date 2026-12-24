@@ -469,7 +469,6 @@
   async function start(automatic = false) {
     state = 'on';
     translated = false;
-    automaticRun = automatic;
     readable = false;
     starting = true;
     const started = ++session;
@@ -548,7 +547,7 @@
     shownStep = step;
     // Сообщаем дважды: когда готова видимая часть и когда готово всё.
     if (state === 'on' && translated && done && (!left || (!readable && !waitsOnScreen()))) {
-      const text = left && (!automaticRun || panel?.touch) ? 'Можно читать, остальное ещё переводится' : done;
+      const text = left ? 'Можно читать, остальное ещё переводится' : done;
       if (left) readable = true;
       else done = '';
       finishPanel(text);
@@ -561,7 +560,6 @@
   // ---------- Панель в углу страницы ----------
 
   let translated = false;
-  let automaticRun = false;
   let readable = false; // видимая часть готова, остальное переводится
   let done = ''; // что написать, когда видимая часть страницы готова
   let starting = false; // нажали, но первая фраза ещё не ушла в модель
@@ -593,67 +591,70 @@
         :host { all: initial; }
         * { box-sizing: border-box; }
         [hidden] { display: none !important; }
-        section { position: fixed; right: 20px; bottom: 20px; z-index: 2147483647; width: 320px; max-width: calc(100vw - 40px);
-          display: grid; gap: 10px; padding: 12px 14px 14px 16px; border-radius: 14px; font: 14px/20px -apple-system, sans-serif;
-          color: #1d1d1f; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 8px 24px rgb(0 0 0 / .16); }
+        section, .fab { position: fixed; right: 20px; bottom: 20px; z-index: 2147483647; color: #1d1d1f; background: #fff;
+          box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 8px 24px rgb(0 0 0 / .16); }
+        section { width: 320px; max-width: calc(100vw - 40px); display: grid; padding: 12px 14px 14px 16px; border-radius: 14px; font: 14px/20px -apple-system, sans-serif; }
         header { display: flex; align-items: flex-start; gap: 8px; }
         p { flex: 1; margin: 0; font-weight: 600; }
         button { font: inherit; color: inherit; border: 0; cursor: pointer; }
-        button:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
+        button:focus-visible, input:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
         .close { display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin: -2px -4px 0 0; padding: 0;
           border-radius: 50%; color: #6e6e73; background: none; }
-        .close:hover { color: #1d1d1f; background: #f2f2f4; }
         .close svg { width: 14px; height: 14px; }
-        .ring { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: #1f7a6b; stroke-width: 3.5; transform: rotate(-90deg); }
+        /* Управление спрятано за круглой кнопкой. */
+        .fab { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; color: #1f7a6b;
+          touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .fab > * { grid-area: 1 / 1; }
+        .letter { width: 22px; height: 22px; }
+        .ring { width: 40px; height: 40px; fill: none; stroke: #1f7a6b; stroke-width: 2; transform: rotate(-90deg); }
         .ring circle:first-child { opacity: .22; }
         .ring circle:last-child { stroke-linecap: round; transition: stroke-dasharray .3s; }
         /* Пока модель загружается, доли ещё нет: кольцо крутится. */
         .ring.waiting { animation: turn 1s linear infinite; }
         @keyframes turn { to { transform: rotate(270deg); } }
-        @media (prefers-reduced-motion: reduce) { .ring.waiting { animation: none; } .ring circle:last-child { transition: none; } }
-        .switch { justify-self: start; padding: 5px 12px; border-radius: 8px; background: #f2f2f4; }
-        .switch:hover { background: #e6e6ea; }
-        label { display: flex; align-items: center; gap: 12px; cursor: pointer; }
-        label span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-        label b { font-weight: inherit; }
+        /* Меню открывается над кнопкой. */
+        .menu { bottom: 78px; width: 280px; padding: 6px 14px; }
+        .menu header { align-items: center; min-height: 32px; padding: 4px 0; }
+        .menu p { color: #6e6e73; font-size: 13px; line-height: 18px; font-weight: 400; }
+        .menu .close { display: none; }
+        .switch { min-height: 36px; margin: 0 -8px; padding: 0 8px; border-radius: 8px; text-align: start; background: none; }
+        label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+        label span { flex: 1; min-width: 0; }
+        label b { display: block; overflow: hidden; color: #6e6e73; font-size: 12px; line-height: 16px; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
         input { flex: none; margin: 0; accent-color: #1f7a6b; cursor: pointer; }
         /* Готовый переключатель есть только в Safari. */
         input.drawn { appearance: none; position: relative; width: 38px; height: 22px; border-radius: 11px; background: #8e8e93; transition: background .15s; }
         input.drawn::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
         input.drawn:checked { background: #1f7a6b; }
         input.drawn:checked::after { transform: translateX(16px); }
-        input:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
-        @media (prefers-reduced-motion: reduce) { input.drawn, input.drawn::after { transition: none; } }
-        /* На сенсорном экране управление спрятано за круглой кнопкой, а строки меню рассчитаны на палец. */
-        .fab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2147483647;
-          display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border-radius: 50%; color: #1f7a6b; background: #fff;
-          box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 8px 24px rgb(0 0 0 / .16); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-        .fab > * { grid-area: 1 / 1; }
-        .fab .letter { width: 26px; height: 26px; }
-        .fab .ring { width: 48px; height: 48px; margin: 0; stroke-width: 2; }
-        .touch { right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 300px; max-width: calc(100vw - 32px);
-          gap: 0; padding: 8px 16px; border-radius: 22px; font-size: 16px; line-height: 22px; -webkit-tap-highlight-color: transparent; }
-        .touch header { align-items: center; min-height: 44px; }
-        .touch header .ring { display: none; }
+        /* На сенсорном экране кнопка и строки рассчитаны на палец. */
+        .touch { right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
+        .fab.touch { width: 56px; height: 56px; }
+        .touch .letter { width: 26px; height: 26px; }
+        .touch .ring { width: 48px; height: 48px; }
+        section.touch { width: 300px; max-width: calc(100vw - 32px); padding: 8px 16px; border-radius: 22px; font-size: 16px; line-height: 22px; -webkit-tap-highlight-color: transparent; }
+        .touch header { align-items: center; min-height: 44px; padding: 0; }
         .touch .close { width: 44px; height: 44px; margin: 0 -12px 0 0; }
-        .touch .switch { justify-self: stretch; min-height: 48px; padding: 0; text-align: start; background: none; }
-        .touch label { min-height: 48px; }
-        .touch label b { display: block; overflow: hidden; color: #6e6e73; font-size: 14px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
-        /* Меню открывается над кнопкой. */
-        .menu { bottom: calc(82px + env(safe-area-inset-bottom)); }
-        .menu p { color: #6e6e73; font-size: 15px; font-weight: 400; }
-        .menu .close { display: none; }
+        .touch.menu { bottom: calc(82px + env(safe-area-inset-bottom)); }
+        .touch.menu p { font-size: 15px; line-height: 22px; }
+        .touch .switch, .touch label { min-height: 48px; }
+        .touch label b { font-size: 14px; line-height: 18px; }
+        /* После касания :hover остаётся на элементе. */
+        @media (hover: hover) {
+          .fab:hover, .switch:hover, .close:hover { background: #f2f2f4; }
+          .close:hover { color: #1d1d1f; }
+        }
         @media (prefers-color-scheme: dark) {
           section, .fab { color: #f5f5f7; background: #2c2c2e; box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .4); }
           .ring { stroke: #5fc7b2; }
           .fab { color: #5fc7b2; }
-          .menu p, .touch label b { color: #aeaeb2; }
-          .close { color: #aeaeb2; }
-          .close:hover { color: #f5f5f7; background: #3a3a3c; }
-          .switch { background: #3a3a3c; }
-          .switch:hover { background: #48484a; }
-          .touch .switch { background: none; }
+          .menu p, label b, .close { color: #aeaeb2; }
         }
+        @media (prefers-color-scheme: dark) and (hover: hover) {
+          .fab:hover, .switch:hover, .close:hover { background: #3a3a3c; }
+          .close:hover { color: #f5f5f7; }
+        }
+        @media (prefers-reduced-motion: reduce) { .ring.waiting { animation: none; } .ring circle:last-child, input.drawn, input.drawn::after { transition: none; } }
       </style>
       <button class="fab" type="button" aria-expanded="false" hidden>
         <svg class="letter" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" transform="translate(4.48 4.25) scale(0.024)" d="M248 646C435 646 603 482 603 355C603 300 580 275 542 275C506 275 473 297 460 322C490 354 502 382 502 421C502 518 440 571 326 571C201 571 117 489 117 365C117 267 171 189 306 115L436 115C504 115 560 86 626 20L627 17C627 13 621 1 616 0C589 15 570 21 492 21L191 21C123 21 68 50 1 116L0 119C0 123 6 135 11 136C38 121 57 115 135 115L241 115L241 119C85 197 11 291 11 419C11 548 97 646 248 646Z"/></svg>
@@ -661,7 +662,6 @@
       </button>
       <section aria-label="${NAME}">
         <header>
-          <svg class="ring" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" pathLength="100"/></svg>
           <p role="status"></p>
           <button class="close" type="button" aria-label="Закрыть" title="Закрыть">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -671,42 +671,40 @@
         <label><span>Всегда переводить <b></b></span><input type="checkbox" switch></label>
       </section>`;
     const find = (selector) => root.querySelector(selector);
-    const built = { host, message: find('p'), ring: find('header .ring'), fab: find('.fab'), section: find('section'), button: find('.switch'), label: find('label'), auto: find('input'),
-      touch: matchMedia('(pointer: coarse)').matches, controls: false, open: false };
+    const built = { host, root, message: find('p'), ring: find('.ring'), fab: find('.fab'), section: find('section'), button: find('.switch'), label: find('label'), auto: find('input'),
+      controls: false, open: false };
     if (!('switch' in HTMLInputElement.prototype)) built.auto.className = 'drawn';
     find('label b').textContent = site;
     built.auto.ariaLabel = `Всегда переводить ${site}`;
     find('.close').addEventListener('click', hidePanel);
-    built.section.classList.toggle('touch', built.touch);
+    const touch = matchMedia('(pointer: coarse)').matches;
     built.fab.addEventListener('click', () => openMenu(!panel.open));
     built.button.addEventListener('click', () => {
       openMenu(false);
       toggle();
     });
     built.auto.addEventListener('change', () => setAuto(built.auto.checked));
-    // Пока указатель на панели, она не исчезает из-под него.
-    find('section').addEventListener('pointerenter', () => clearTimeout(panelTimer));
-    find('section').addEventListener('pointerleave', () => { if (panel.timed) hideLater(3000); });
+    for (const node of [built.fab, built.section]) {
+      node.classList.toggle('touch', touch);
+      // Пока указатель на кнопке или панели, они не исчезают из-под него.
+      node.addEventListener('pointerenter', () => clearTimeout(panelTimer));
+      node.addEventListener('pointerleave', () => { if (panel.timed) hideLater(3000); });
+    }
     return built;
   }
 
-  /** Перевод ещё идёт: на телефоне кнопка до конца остаётся на экране, другого признака работы там нет. */
+  /** Перевод ещё идёт: круглая кнопка до конца остаётся на экране и показывает кольцо. */
   function isBusy() {
     return state === 'on' && (starting || shownStep !== null);
   }
 
   function drawRing() {
     if (!panel) return;
-    const draw = (ring, step) => {
-      ring.classList.toggle('waiting', step === 0);
-      ring.lastElementChild.style.strokeDasharray = `${step * 100 / STEPS || 25} 200`;
-    };
-    panel.ring.toggleAttribute('hidden', shownStep === null);
-    if (shownStep !== null) draw(panel.ring, shownStep);
     // У переведённой страницы кольцо полное, у оригинала его нет.
-    const ring = panel.fab.lastElementChild;
-    ring.toggleAttribute('hidden', state !== 'on');
-    draw(ring, starting ? 0 : shownStep ?? STEPS);
+    const step = starting ? 0 : shownStep ?? STEPS;
+    panel.ring.toggleAttribute('hidden', state !== 'on');
+    panel.ring.classList.toggle('waiting', step === 0);
+    panel.ring.lastElementChild.style.strokeDasharray = `${step * 100 / STEPS || 25} 200`;
   }
 
   function say(text) {
@@ -714,9 +712,9 @@
     panel.fab.ariaLabel = `${NAME}: ${text}`;
   }
 
-  /** Сообщение без управления показываем сразу, остальное на сенсорном экране ждёт нажатия круглой кнопки. */
+  /** Сообщение без управления показываем сразу, остальное ждёт нажатия круглой кнопки. */
   function layOut() {
-    const menu = panel.touch && panel.controls;
+    const menu = panel.controls;
     panel.fab.hidden = !menu;
     panel.fab.ariaExpanded = String(panel.open);
     panel.section.classList.toggle('menu', menu);
@@ -724,20 +722,29 @@
   }
 
   function openMenu(open) {
-    if (!panel.touch || panel.open === open) return;
+    if (panel.open === open) return;
+    const focused = panel.section.contains(panel.root.activeElement);
     panel.open = open;
     layOut();
+    // Меню скрылось вместе с нажатой кнопкой. Без переноса фокуса обход с клавиатуры начался бы сначала.
+    if (!open && focused) panel.fab.focus({ preventScroll: true });
     if (open) {
       clearTimeout(panelTimer);
       document.addEventListener('pointerdown', closeOutside, true);
+      document.addEventListener('keydown', closeOnEscape, true);
     } else {
       document.removeEventListener('pointerdown', closeOutside, true);
+      document.removeEventListener('keydown', closeOnEscape, true);
       if (panel.timed) hideLater(3000);
     }
   }
 
   function closeOutside(event) {
     if (event.target !== panel.host) openMenu(false);
+  }
+
+  function closeOnEscape(event) {
+    if (event.key === 'Escape') openMenu(false);
   }
 
   async function showPanel(text, { controls = false, timeout = 0 } = {}) {
@@ -770,10 +777,10 @@
   function hideLater(timeout) {
     clearTimeout(panelTimer);
     panel.timed = true;
-    if (panel.touch && (panel.open || isBusy())) return;
-    // Отсчёт начнётся, когда указатель уйдёт с панели.
+    if (panel.open || isBusy()) return;
+    // Отсчёт начнётся, когда указатель уйдёт с кнопки или панели.
     // После касания :hover остаётся на элементе, поэтому проверяем его только с мышью.
-    if (matchMedia('(hover: hover)').matches && panel.section.matches(':hover')) return;
+    if (matchMedia('(hover: hover)').matches && [panel.fab, panel.section].some((node) => node.matches(':hover'))) return;
     panelTimer = setTimeout(hidePanel, timeout);
   }
 

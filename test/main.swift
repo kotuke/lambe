@@ -61,8 +61,12 @@ func fake(_ text: String, mode: String) -> String {
     let original = "return !/[а-яё]/i.test(document.querySelector('h1').textContent)"
     let panel = "return !!document.getElementById('lambe-toast')"
     let noPanel = "return !document.getElementById('lambe-toast')"
-    // Середина переключателя: панель стоит в правом нижнем углу, переключатель — в её углу.
-    let flip = { h.click(x: h.webView.bounds.width - 52, y: h.webView.bounds.height - 45) }
+    // Круглая кнопка стоит в правом нижнем углу, меню открывается над ней.
+    func menu() async {
+        h.click(x: h.webView.bounds.width - 44, y: h.webView.bounds.height - 44)
+        try? await Task.sleep(for: .milliseconds(300))
+    }
+    let flip = { h.click(x: h.webView.bounds.width - 53, y: h.webView.bounds.height - 106) }
 
     func expect(_ name: String, _ ok: Bool) {
         if !ok { failed += 1 }
@@ -91,6 +95,8 @@ func fake(_ text: String, mode: String) -> String {
     expect("после перевода кольца нет", h.icon() == icon)
     await check("панель с переключателем видна", panel)
     await h.snapshot("\(out)/panel-manual.png")
+    await menu()
+    await h.snapshot("\(out)/panel-menu.png")
     flip()
     try? await Task.sleep(for: .milliseconds(700))
     await h.snapshot("\(out)/panel-enabled.png")
@@ -112,15 +118,18 @@ func fake(_ text: String, mode: String) -> String {
     await check("кнопка вернула оригинал", original)
     await check("переключатель доступен и после возврата", panel)
     await h.snapshot("\(out)/panel-original.png")
-    // Кнопка в панели стоит на одном месте, меняется только надпись.
-    let button = { h.click(x: h.webView.bounds.width - 250, y: h.webView.bounds.height - 78) }
-    button()
+    // Пункт меню стоит на одном месте, меняется только надпись.
+    let swap = { h.click(x: h.webView.bounds.width - 200, y: h.webView.bounds.height - 146) }
+    await menu()
+    swap()
     try? await Task.sleep(for: .seconds(1))
-    await check("кнопка в панели вернула перевод", translated)
+    await check("пункт меню вернул перевод", translated)
     await h.snapshot("\(out)/panel-back.png")
-    button()
+    await menu()
+    swap()
     try? await Task.sleep(for: .seconds(1))
-    await check("та же кнопка снова показала оригинал", original)
+    await check("тот же пункт снова показал оригинал", original)
+    await menu()
     flip()
     try? await Task.sleep(for: .milliseconds(700))
     await h.snapshot("\(out)/panel-disabled.png")

@@ -109,6 +109,19 @@ export const shot = async (name, clip) => {
   mkdirSync(shots, { recursive: true });
   writeFileSync(join(shots, name + '.png'), Buffer.from(await picture(clip), 'base64'));
 };
+/** Что сообщает панель: сообщение на экране, а при закрытом меню — название круглой кнопки. */
+export const said = async () => {
+  const { root: document } = await send('DOM.getDocument', { depth: -1, pierce: true }, tab);
+  const find = (node, name) => node.attributes?.some((item) => item.split(' ').includes(name)) ? node : [...node.children ?? [], ...node.shadowRoots ?? []].map((child) => find(child, name)).find(Boolean);
+  const host = find(document, 'lambe-toast');
+  if (!host) return null;
+  const { attributes } = find(host, 'fab');
+  return attributes.includes('hidden') ? inside('lambe-toast') : attributes[attributes.indexOf('aria-label') + 1];
+};
+export const move = (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }, tab);
+export const key = async (name, code) => {
+  for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code }, tab);
+};
 /** Рамка узла внутри закрытого Shadow DOM: host — атрибут или id элемента страницы, name — класс или тег внутри него. */
 export const frame = async (hostId, name) => {
   const { root: document } = await send('DOM.getDocument', { depth: -1, pierce: true }, tab);

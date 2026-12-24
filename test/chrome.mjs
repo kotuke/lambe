@@ -2,7 +2,7 @@
 // node test/chrome.mjs [программа с движком] [папка для снимков]. Без программы — подставная.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { click, expectedID, go, id, inside, js, press, program, real, register, shot, shots, sleep, stop, until, worker } from './chrome-lab.mjs';
+import { click, expectedID, go, id, inside, js, phone, press, program, real, register, shot, shots, sleep, stop, until, worker } from './chrome-lab.mjs';
 
 let failed = 0;
 const expect = (name, ok, detail = '') => { if (!ok) failed++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : detail); };
@@ -68,6 +68,25 @@ await click(x, y);
 const answered = await until(async () => { const text = await inside('lambe-explain'); return text && !/не удалось|не подключён/i.test(text) && text.length > 15 && !await js(`false`) && (real ? text.length > 60 : text.includes('Подставное')); }, 30_000);
 expect('объяснение пришло', answered, await inside('lambe-explain'));
 await shot('explain');
+
+await phone(390, 844);
+await go('page.html');
+const button = () => click(390 - 44, 844 - 44);
+await press();
+expect('на телефоне меню закрыто, пока не нажата круглая кнопка', await until(translated) && await inside('lambe-toast') === '', await inside('lambe-toast'));
+await shot('phone');
+await button();
+expect('круглая кнопка открыла меню', await until(panelSays('Показать оригинал'), 3000), await inside('lambe-toast'));
+await shot('phone-menu');
+await sleep(7000);
+expect('открытое меню не исчезает', await panelSays('Страница переведена')(), await inside('lambe-toast'));
+await click(100, 100);
+expect('нажатие мимо закрыло меню', await inside('lambe-toast') === '', await inside('lambe-toast'));
+await button();
+await click(390 - 200, 844 - 170);
+expect('пункт меню показал оригинал', await until(original, 3000), await inside('lambe-toast'));
+expect('после выбора меню закрылось', await inside('lambe-toast') === '', await inside('lambe-toast'));
+expect('кнопка исчезла после отсчёта', await until(async () => await inside('lambe-toast') === null, 8000), await inside('lambe-toast'));
 
 if (process.env.IDLE) {
   const { execSync } = await import('node:child_process');

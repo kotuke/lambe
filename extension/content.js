@@ -469,6 +469,7 @@
     translated = false;
     automaticRun = automatic;
     readable = false;
+    starting = true;
     const started = ++session;
     title = document.title.replace(/\s+/g, ' ').trim().slice(0, 120);
     // Страницу, которая уже на русском, автоперевод не трогает и ничего о ней не сообщает.
@@ -538,16 +539,19 @@
 
   function showProgress() {
     const left = state === 'on' ? queue.size + running : 0;
-    // Сообщаем дважды: когда готова видимая часть и когда готово всё.
-    if (state === 'on' && translated && done && (!left || (!readable && !waitsOnScreen()))) {
-      finishPanel(left && !automaticRun ? 'Можно читать, остальное ещё переводится' : done);
-      if (left) readable = true;
-      else done = '';
-    }
+    if (left || state !== 'on') starting = false;
     if (!left) finished = 0;
     const step = left ? Math.floor(finished / (finished + left) * STEPS) : null;
-    if (step === shownStep) return;
+    const changed = step !== shownStep;
     shownStep = step;
+    // Сообщаем дважды: когда готова видимая часть и когда готово всё.
+    if (state === 'on' && translated && done && (!left || (!readable && !waitsOnScreen()))) {
+      const text = left && (!automaticRun || panel?.touch) ? 'Можно читать, остальное ещё переводится' : done;
+      if (left) readable = true;
+      else done = '';
+      finishPanel(text);
+    }
+    if (!changed) return;
     drawRing();
     browser.runtime.sendMessage({ type: 'progress', step }).catch(() => {});
   }
@@ -558,6 +562,7 @@
   let automaticRun = false;
   let readable = false; // видимая часть готова, остальное переводится
   let done = ''; // что написать, когда видимая часть страницы готова
+  let starting = false; // нажали, но первая фраза ещё не ушла в модель
   let panel = null;
   let panelTimer = null;
 
@@ -572,7 +577,7 @@
   async function setAuto(on) {
     const others = (await autoSites()).filter((name) => name !== site);
     await browser.storage.local.set({ autoSites: on ? [...others, site] : others });
-    panel.message.textContent = on ? 'Следующие страницы этого сайта переведутся сами' : 'Автоперевод этого сайта выключен';
+    say(on ? 'Следующие страницы этого сайта переведутся сами' : 'Автоперевод этого сайта выключен');
     hideLater(6000);
   }
 
@@ -617,27 +622,41 @@
         input.drawn:checked::after { transform: translateX(16px); }
         input:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { input.drawn, input.drawn::after { transition: none; } }
-        /* На телефоне панель во всю ширину внизу, управление одной строкой, а кнопки рассчитаны на палец. */
-        @media (pointer: coarse) {
-          section { right: max(12px, env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 420px; max-width: calc(100vw - 24px);
-            grid-template-columns: auto 1fr; gap: 6px 16px; padding: 10px 14px 12px; border-radius: 22px; font-size: 16px; line-height: 22px; }
-          header { grid-column: 1 / -1; align-items: center; min-height: 32px; }
-          .close { width: 44px; height: 44px; margin: -6px -12px -6px 0; }
-          .ring { margin: 0; }
-          .switch { min-height: 44px; padding: 5px 16px; border-radius: 22px; font-weight: 500; }
-          label { min-height: 44px; gap: 8px; }
-          label span { text-align: right; }
-          label b { display: none; }
-        }
+        /* На сенсорном экране управление спрятано за круглой кнопкой, а строки меню рассчитаны на палец. */
+        .fab { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2147483647;
+          display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border-radius: 50%; color: #1f7a6b; background: #fff;
+          box-shadow: 0 0 0 1px rgb(0 0 0 / .08), 0 8px 24px rgb(0 0 0 / .16); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .fab > * { grid-area: 1 / 1; }
+        .fab .letter { width: 26px; height: 26px; }
+        .fab .ring { width: 48px; height: 48px; margin: 0; stroke-width: 2; }
+        .touch { right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 300px; max-width: calc(100vw - 32px);
+          gap: 0; padding: 8px 16px; border-radius: 22px; font-size: 16px; line-height: 22px; -webkit-tap-highlight-color: transparent; }
+        .touch header { align-items: center; min-height: 44px; }
+        .touch header .ring { display: none; }
+        .touch .close { width: 44px; height: 44px; margin: 0 -12px 0 0; }
+        .touch .switch { justify-self: stretch; min-height: 48px; padding: 0; text-align: start; background: none; }
+        .touch label { min-height: 48px; }
+        .touch label b { display: block; overflow: hidden; color: #6e6e73; font-size: 14px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+        /* Меню открывается над кнопкой. */
+        .menu { bottom: calc(82px + env(safe-area-inset-bottom)); }
+        .menu p { color: #6e6e73; font-size: 15px; font-weight: 400; }
+        .menu .close { display: none; }
         @media (prefers-color-scheme: dark) {
-          section { color: #f5f5f7; background: #2c2c2e; box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .4); }
+          section, .fab { color: #f5f5f7; background: #2c2c2e; box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .4); }
           .ring { stroke: #5fc7b2; }
+          .fab { color: #5fc7b2; }
+          .menu p, .touch label b { color: #aeaeb2; }
           .close { color: #aeaeb2; }
           .close:hover { color: #f5f5f7; background: #3a3a3c; }
           .switch { background: #3a3a3c; }
           .switch:hover { background: #48484a; }
+          .touch .switch { background: none; }
         }
       </style>
+      <button class="fab" type="button" aria-expanded="false" hidden>
+        <svg class="letter" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" transform="translate(4.48 4.25) scale(0.024)" d="M248 646C435 646 603 482 603 355C603 300 580 275 542 275C506 275 473 297 460 322C490 354 502 382 502 421C502 518 440 571 326 571C201 571 117 489 117 365C117 267 171 189 306 115L436 115C504 115 560 86 626 20L627 17C627 13 621 1 616 0C589 15 570 21 492 21L191 21C123 21 68 50 1 116L0 119C0 123 6 135 11 136C38 121 57 115 135 115L241 115L241 119C85 197 11 291 11 419C11 548 97 646 248 646Z"/></svg>
+        <svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" pathLength="100"/></svg>
+      </button>
       <section aria-label="Lambe">
         <header>
           <svg class="ring" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" pathLength="100"/></svg>
@@ -650,12 +669,18 @@
         <label><span>Всегда переводить <b></b></span><input type="checkbox" switch></label>
       </section>`;
     const find = (selector) => root.querySelector(selector);
-    const built = { host, message: find('p'), ring: find('.ring'), section: find('section'), button: find('.switch'), label: find('label'), auto: find('input') };
+    const built = { host, message: find('p'), ring: find('header .ring'), fab: find('.fab'), section: find('section'), button: find('.switch'), label: find('label'), auto: find('input'),
+      touch: matchMedia('(pointer: coarse)').matches, controls: false, open: false };
     if (!('switch' in HTMLInputElement.prototype)) built.auto.className = 'drawn';
     find('label b').textContent = site;
     built.auto.ariaLabel = `Всегда переводить ${site}`;
     find('.close').addEventListener('click', hidePanel);
-    built.button.addEventListener('click', toggle);
+    built.section.classList.toggle('touch', built.touch);
+    built.fab.addEventListener('click', () => openMenu(!panel.open));
+    built.button.addEventListener('click', () => {
+      openMenu(false);
+      toggle();
+    });
     built.auto.addEventListener('change', () => setAuto(built.auto.checked));
     // Пока указатель на панели, она не исчезает из-под него.
     find('section').addEventListener('pointerenter', () => clearTimeout(panelTimer));
@@ -663,24 +688,67 @@
     return built;
   }
 
+  /** Перевод ещё идёт: на телефоне кнопка до конца остаётся на экране, другого признака работы там нет. */
+  function isBusy() {
+    return state === 'on' && (starting || shownStep !== null);
+  }
+
   function drawRing() {
     if (!panel) return;
+    const draw = (ring, step) => {
+      ring.classList.toggle('waiting', step === 0);
+      ring.lastElementChild.style.strokeDasharray = `${step * 100 / STEPS || 25} 200`;
+    };
     panel.ring.toggleAttribute('hidden', shownStep === null);
-    if (shownStep === null) return;
-    panel.ring.classList.toggle('waiting', shownStep === 0);
-    panel.ring.lastElementChild.style.strokeDasharray = `${shownStep * 100 / STEPS || 25} 200`;
+    if (shownStep !== null) draw(panel.ring, shownStep);
+    // У переведённой страницы кольцо полное, у оригинала его нет.
+    const ring = panel.fab.lastElementChild;
+    ring.toggleAttribute('hidden', state !== 'on');
+    draw(ring, starting ? 0 : shownStep ?? STEPS);
+  }
+
+  function say(text) {
+    panel.message.textContent = text;
+    panel.fab.ariaLabel = `Lambe: ${text}`;
+  }
+
+  /** Сообщение без управления показываем сразу, остальное на сенсорном экране ждёт нажатия круглой кнопки. */
+  function layOut() {
+    const menu = panel.touch && panel.controls;
+    panel.fab.hidden = !menu;
+    panel.fab.ariaExpanded = String(panel.open);
+    panel.section.classList.toggle('menu', menu);
+    panel.section.hidden = menu && !panel.open;
+  }
+
+  function openMenu(open) {
+    if (!panel.touch || panel.open === open) return;
+    panel.open = open;
+    layOut();
+    if (open) {
+      clearTimeout(panelTimer);
+      document.addEventListener('pointerdown', closeOutside, true);
+    } else {
+      document.removeEventListener('pointerdown', closeOutside, true);
+      if (panel.timed) hideLater(3000);
+    }
+  }
+
+  function closeOutside(event) {
+    if (event.target !== panel.host) openMenu(false);
   }
 
   async function showPanel(text, { controls = false, timeout = 0 } = {}) {
     panel ??= buildPanel();
     clearTimeout(panelTimer);
     panel.timed = false;
-    panel.message.textContent = text;
+    say(text);
     drawRing();
+    if (!controls) openMenu(false);
+    panel.controls = controls;
+    layOut();
     panel.button.hidden = !controls;
-    // На телефоне кнопка стоит в одной строке с переключателем.
-    const [original, translation] = matchMedia('(pointer: coarse)').matches ? ['Оригинал', 'Перевод'] : ['Показать оригинал', 'Показать перевод'];
-    panel.button.textContent = state === 'on' ? original : translation;
+    panel.button.textContent = state === 'on' ? 'Показать оригинал' : 'Показать перевод';
     panel.label.hidden = !controls || !site;
     // Вне body: наблюдатель изменений её не видит, а разбор страницы не трогает.
     // Повторная вставка сбросила бы фокус с нажатой кнопки.
@@ -692,13 +760,15 @@
   /** Меняет надпись, если панель ещё на экране: закрытую пользователем не возвращает. */
   function finishPanel(text) {
     if (!panel?.host.isConnected) return;
-    panel.message.textContent = text;
+    say(text);
+    drawRing();
     hideLater(6000);
   }
 
   function hideLater(timeout) {
     clearTimeout(panelTimer);
     panel.timed = true;
+    if (panel.touch && (panel.open || isBusy())) return;
     // Отсчёт начнётся, когда указатель уйдёт с панели.
     // После касания :hover остаётся на элементе, поэтому проверяем его только с мышью.
     if (matchMedia('(hover: hover)').matches && panel.section.matches(':hover')) return;
@@ -706,6 +776,9 @@
   }
 
   function hidePanel() {
+    clearTimeout(panelTimer);
+    if (panel) openMenu(false);
+    // Закрытие меню могло снова завести отсчёт.
     clearTimeout(panelTimer);
     panel?.host.remove();
   }

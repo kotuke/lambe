@@ -76,6 +76,11 @@ const tab = await attach(targetId);
 await send('Page.enable', {}, tab);
 export const resize = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: SCALE, mobile: false }, tab);
 await resize(WIDTH, HEIGHT);
+/** Сенсорный экран размером с телефон. */
+export const phone = async (width, height) => {
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: SCALE, mobile: true }, tab);
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true }, tab);
+};
 
 export const js = async (expression, session = tab) => {
   const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, session);

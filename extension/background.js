@@ -12,7 +12,8 @@ const { askNative, showStep } = globalThis.lambePlatform ?? {
 
 browser.action.onClicked.addListener(async (tab) => {
   try {
-    // Повторный запуск файла на той же странице переключает перевод и оригинал.
+    // По этой отметке content.js отличает нажатие от автоперевода и переключает перевод и оригинал.
+    await browser.scripting.executeScript({ target: { tabId: tab.id }, func: () => { globalThis.__lambeClicked = true; } });
     await inject(tab.id);
   } catch {
     // Служебные страницы браузера закрыты для расширений.

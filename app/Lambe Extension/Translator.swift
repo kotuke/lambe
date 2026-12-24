@@ -1,9 +1,8 @@
 import Foundation
-import NaturalLanguage
 
 /// Составляет запросы к модели и разбирает ответы. Общий для расширения Safari и проверочного стенда.
 enum Translator {
-    static let target = "ru"
+    static let target = Language.target
     /// Стенд подменяет модель, чтобы проверять страницу отдельно от качества перевода.
     nonisolated(unsafe) static var generate: @Sendable (_ head: String, _ text: String, _ urgent: Bool) async throws -> String = {
         try await Engine.shared.generate(head: $0, text: $1, urgent: $2)
@@ -13,7 +12,7 @@ enum Translator {
         let text = message["text"] as? String ?? ""
         switch message["action"] as? String {
         case "detect":
-            return ["lang": detect(text)?.code ?? "", "model": Model.current?.id ?? ""]
+            return ["lang": Language.detect(text)?.code ?? "", "model": Model.current?.id ?? ""]
         case "translate":
             return await translate(
                 text,
@@ -31,24 +30,6 @@ enum Translator {
         default:
             return ["error": "other", "detail": "Неизвестное действие"]
         }
-    }
-
-    static func detect(_ text: String) -> (code: String, confidence: Double)? {
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(text)
-        guard let best = recognizer.languageHypotheses(withMaximum: 1).first else { return nil }
-        return (best.key.rawValue, best.value)
-    }
-
-    /// На коротких строках определение языка ошибается, поэтому для них берём язык страницы.
-    private static func sourceLanguage(_ text: String, page: String) -> String {
-        let plain = text.replacingOccurrences(of: "</?t\\d+>", with: "", options: .regularExpression)
-        if plain.count >= 40, let found = detect(plain), found.confidence > 0.8 { return found.code }
-        let cyrillicPages: Set = ["uk", "be", "bg", "sr", "mk", "kk", "ky", "mn", "tg"]
-        let letters = plain.unicodeScalars.filter(\.properties.isAlphabetic)
-        let cyrillic = letters.filter { (0x0400...0x04FF).contains($0.value) }
-        if !cyrillicPages.contains(page), !letters.isEmpty, cyrillic.count * 2 > letters.count { return target }
-        return page
     }
 
     private static func name(_ code: String) -> String {
@@ -77,12 +58,10 @@ enum Translator {
     }
 
     private static func translate(_ text: String, pageLanguage: String, title: String, numbered: Bool) async -> [String: Any] {
-        let source = sourceLanguage(text, page: pageLanguage)
+        let source = Language.source(of: text, page: pageLanguage)
         if source == target { return ["text": text] }
 
-        let input = numbered
-            ? text.replacing(#/<(/?)t(\d+)>/#) { "[\($0.output.1)\($0.output.2)]" }
-            : text
+        let input = numbered ? Language.numberTags(text) : text
         do {
             let head = instruction(for: input, from: source, title: title, numbered: numbered)
             var answer = try await generate(head, input, false).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -93,7 +72,7 @@ enum Translator {
                 if isWordy(answer, for: input) { return ["text": text] }
             }
             let result = matchEnding(withoutExtras(answer, for: input), to: input)
-            return ["text": numbered ? restoreTags(result) : result]
+            return ["text": numbered ? Language.restoreTags(result) : result]
         } catch Engine.Failure.tooLong {
             // Оборванный перевод хуже оригинала.
             return ["text": text]
@@ -162,13 +141,5 @@ enum Translator {
         // Не удался один фрагмент: слишком длинный или модель зациклилась.
         if case Engine.Failure.tooLong = error { return ["error": "text"] }
         return ["error": "other", "detail": String(describing: error)]
-    }
-
-    /// Возвращает `[1]…[/1]` к виду `<t1>…</t1>`. Метку без пары считает пустой.
-    private static func restoreTags(_ text: String) -> String {
-        text.replacing(#/\[(/?)(\d+)\]/#) { match in
-            let (_, slash, id) = match.output
-            return slash.isEmpty && !text.contains("[/\(id)]") ? "<t\(id)/>" : "<\(slash)t\(id)>"
-        }
     }
 }

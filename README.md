@@ -49,6 +49,17 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 
 Модель загружается при первом запросе и выгружается через 30 секунд простоя.
 
+## iPhone и iPad
+
+Прототип, в App Store его нет. Нужны iOS 26.4 или новее. Своя модель в память расширения на iOS не помещается,
+поэтому переводит системный переводчик Apple, тоже на самом устройстве. Объяснений на iOS пока нет.
+
+1. Откройте `app/Lambe.xcodeproj`, выберите схему Lambe iOS и свой iPhone, нажмите Run.
+2. В приложении скачайте языки страниц и включите расширение в настройках Safari.
+3. На странице нажмите кнопку меню у адреса и выберите Lambe.
+
+В симуляторе переводчик Apple не работает: там латиница заменяется кириллицей, чтобы проверять всё остальное.
+
 ## Модель
 
 Модель выбирают и скачивают в окне приложения Lambe. Новый выбор действует со следующего перевода.
@@ -78,6 +89,9 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 - `app/Lambe Extension/Translator.swift` — определение языка и запросы к модели. Целевой язык задан здесь.
 - `app/Lambe Extension/Engine.swift` — загрузка модели и параллельная генерация.
 - `app/Lambe Extension/Lambe.entitlements` — чтение папки с моделью. Доступа в сеть нет ни у расширения Safari, ни у `lambe-host`.
+- `app/Shared/Language.swift` — определение языка и замена меток, общее для Mac и iOS.
+- `app/Lambe iOS` — приложение для iPhone и iPad: скачивание языков, путь к настройкам Safari, проверка перевода.
+- `app/Lambe iOS Extension` — расширение Safari для iOS: свой `manifest.json` и `AppleTranslator.swift` с переводчиком Apple вместо llama.cpp. Скрипты общие, из `extension`.
 - `app/Shared/Model.swift` — список моделей и выбранная модель, общий для приложения и расширения.
 - `app/Lambe/ViewController.swift`, `Downloader.swift` — окно с выбором, скачивание и проверка модели.
 - `app/Lambe/AppIcon.icon` — иконка, открывается в Icon Composer.
@@ -96,6 +110,12 @@ xcodebuild -project app/Lambe.xcodeproj -scheme Lambe -configuration Release -de
 Эта команда и запуск из Xcode регистрируют в системе вторую копию расширения. Когда она исчезнет, Safari может стереть
 разрешения и данные установленной Lambe. `scripts/release.sh` собирает без этого.
 
+Сборка для iOS без подписи:
+
+```bash
+xcodebuild -project app/Lambe.xcodeproj -scheme "Lambe iOS" -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+```
+
 ## Проверка
 
 ```bash
@@ -105,7 +125,7 @@ node --test test/markup.test.mjs test/store.test.mjs test/appcast.test.mjs
 Стенд загружает расширение в WebKit без Safari. Сборка:
 
 ```bash
-F=vendor/llama.xcframework/macos-arm64_x86_64; mkdir -p build; xcrun swiftc -O -swift-version 5 -F $F -framework llama -Xlinker -rpath -Xlinker "$PWD/$F" app/Shared/Model.swift "app/Lambe Extension/Translator.swift" "app/Lambe Extension/Engine.swift" test/harness.swift test/main.swift -o build/harness
+F=vendor/llama.xcframework/macos-arm64_x86_64; mkdir -p build; xcrun swiftc -O -swift-version 5 -F $F -framework llama -Xlinker -rpath -Xlinker "$PWD/$F" app/Shared/Model.swift app/Shared/Language.swift "app/Lambe Extension/Translator.swift" "app/Lambe Extension/Engine.swift" test/harness.swift test/main.swift -o build/harness
 ```
 
 Страницу нужно отдавать по HTTP: к `file://` расширения доступа не имеют.
@@ -134,7 +154,7 @@ node test/chrome.mjs
 
 ## Выпуск
 
-Поднимите версию в `extension/manifest.json`, `extension/chrome-manifest.json` и `MARKETING_VERSION` проекта, опишите изменения в `CHANGELOG.md`. Когда правки окажутся в `main`:
+Поднимите версию в `extension/manifest.json`, `extension/chrome-manifest.json`, `app/Lambe iOS Extension/manifest.json` и `MARKETING_VERSION` проекта, опишите изменения в `CHANGELOG.md`. Когда правки окажутся в `main`:
 
 ```bash
 scripts/publish.sh

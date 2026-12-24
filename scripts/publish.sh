@@ -7,6 +7,7 @@ fail() { echo "$1" >&2; exit 1; }
 
 version=$(plutil -extract version raw -o - extension/chrome-manifest.json)
 [ "$(plutil -extract version raw -o - extension/manifest.json)" = "$version" ] || fail "Версии в manifest.json и chrome-manifest.json разные."
+[ "$(plutil -extract version raw -o - "app/Lambe iOS Extension/manifest.json")" = "$version" ] || fail "Версия в manifest.json для iOS не $version."
 [ "$(grep -o '"MARKETING_VERSION": "[^"]*"' app/Lambe.xcodeproj/project.xcproj | sort -u)" = "\"MARKETING_VERSION\": \"$version\"" ] \
   || fail "Версия приложения в project.xcproj не $version."
 notes=$(awk -v head="## $version" '$0 == head { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md)

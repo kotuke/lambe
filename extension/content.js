@@ -10,7 +10,7 @@
   }
 
   const { serialize, parse } = globalThis.__lambeMarkup;
-  // Столько фраз модель ведёт одним пакетом, см. slotCount в Engine.swift.
+  // Столько фраз модель ведёт одним пакетом на Mac, см. slotCount в Engine.swift.
   const CONCURRENCY = 6;
   const RESCAN_DELAY = 300;
   // Длиннее этого метки начинают теряться, поэтому переводим по отдельным текстовым узлам.

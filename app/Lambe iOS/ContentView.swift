@@ -36,7 +36,7 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 modelSection
-                // Языки скачивает только обычная модель, Apple Intelligence знает их сразу.
+                // Языки скачивает только обычная модель, Foundation Models знают их сразу.
                 if chosen == nil, !AppleTranslator.usesIntelligence { languageSection }
                 safariSection
                 trialSection
@@ -111,7 +111,7 @@ struct ContentView: View {
                 if let failure { Text(failure).foregroundStyle(.red) }
                 Text("\(chosen == nil ? modelNote : "Работает без интернета, языки скачивать не нужно.") Текст страниц не покидает устройство.")
                 if Model.isSupported, !Model.small.isInstalled, loading == nil {
-                    Text("\(Self.ownName) работает и без Apple Intelligence, но переводит медленнее модели Apple.")
+                    Text("\(Self.ownName) работает и без Apple Intelligence, переводит точнее, но медленнее.")
                 }
             }
         }
@@ -143,14 +143,14 @@ struct ContentView: View {
 
     private var modelName: String { chosen == nil ? systemName : Self.ownName }
 
-    private var systemName: String { AppleTranslator.usesIntelligence ? "Apple Intelligence" : "Обычная модель Apple" }
+    private var systemName: String { AppleTranslator.usesIntelligence ? "Foundation Models" : "Обычная модель Apple" }
 
     private var modelNote: String {
         switch SystemLanguageModel.default.availability {
-        case .available: "Скачивать языки для неё не нужно."
-        case .unavailable(.modelNotReady): "Apple Intelligence ещё скачивается. Пока нужны скачанные языки."
-        case .unavailable(.appleIntelligenceNotEnabled): "Apple Intelligence выключена, поэтому нужны скачанные языки."
-        case .unavailable(.deviceNotEligible): "Apple Intelligence на этом устройстве не поддерживается, поэтому нужны скачанные языки."
+        case .available: "Для Foundation Models нужен включённый Apple Intelligence, скачивать языки не нужно."
+        case .unavailable(.modelNotReady): "Для Foundation Models нужен Apple Intelligence, а он ещё скачивается. Пока переводит обычная модель, ей нужны скачанные языки."
+        case .unavailable(.appleIntelligenceNotEnabled): "Для Foundation Models нужен включённый Apple Intelligence. Сейчас он выключен, поэтому переводит обычная модель, ей нужны скачанные языки."
+        case .unavailable(.deviceNotEligible): "Для Foundation Models нужен Apple Intelligence, а это устройство его не поддерживает. Обычной модели нужны скачанные языки."
         default: "Для неё нужны скачанные языки."
         }
     }

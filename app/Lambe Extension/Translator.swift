@@ -61,6 +61,9 @@ nonisolated enum Translator {
     private static func translate(_ text: String, pageLanguage: String, title: String, numbered: Bool) async -> [String: Any] {
         let source = Language.source(of: text, page: pageLanguage)
         if source == target { return ["text": text] }
+        if text.count > pieceLength, let parts = halves(of: text) {
+            return await translate(parts, pageLanguage: pageLanguage, title: title, numbered: numbered)
+        }
 
         let input = numbered ? Language.numberTags(text) : text
         do {
@@ -76,20 +79,27 @@ nonisolated enum Translator {
             return ["text": numbered ? Language.restoreTags(result) : result]
         } catch Engine.Failure.tooLong {
             // Абзац не поместился или модель зациклилась: по частям обычно получается.
-            guard let (first, second) = halves(of: text) else {
-                // Оборванный перевод хуже оригинала.
-                return ["text": text]
-            }
-            var result = ""
-            for part in [first, second] {
-                let reply = await translate(part, pageLanguage: pageLanguage, title: title, numbered: numbered)
-                guard let translated = reply["text"] as? String else { return reply }
-                result += (result.isEmpty ? "" : " ") + translated
-            }
-            return ["text": result]
+            // Оборванный перевод хуже оригинала.
+            guard let parts = halves(of: text) else { return ["text": text] }
+            return await translate(parts, pageLanguage: pageLanguage, title: title, numbered: numbered)
         } catch {
             return failure(error)
         }
+    }
+
+    #if os(iOS)
+    /// Памяти расширения хватает на четыре таких куска сразу, а длинный абзац занял бы её один и задержал остальные.
+    private static let pieceLength = 360
+    #else
+    private static let pieceLength = Int.max
+    #endif
+
+    private static func translate(_ parts: (String, String), pageLanguage: String, title: String, numbered: Bool) async -> [String: Any] {
+        async let first = translate(parts.0, pageLanguage: pageLanguage, title: title, numbered: numbered)
+        async let second = translate(parts.1, pageLanguage: pageLanguage, title: title, numbered: numbered)
+        let replies = await [first, second]
+        let texts = replies.compactMap { $0["text"] as? String }
+        return texts.count == 2 ? ["text": texts.joined(separator: " ")] : replies.first { $0["text"] == nil } ?? [:]
     }
 
     /// Делит текст между предложениями ближе к середине. Метки не разрывает: каждая пара остаётся в своей части.

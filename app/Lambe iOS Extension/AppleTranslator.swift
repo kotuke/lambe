@@ -5,7 +5,7 @@ import Translation
 /// Переводит системной моделью Apple, пока в приложении не выбрана TranslateGemma. Скачивать для неё ничего не нужно,
 /// и память расширения она не занимает. Сообщения те же, что у Translator.
 nonisolated enum AppleTranslator {
-    /// Модель Apple Intelligence, а где её нет — обычная: выбирает система.
+    /// Foundation Models, а без Apple Intelligence — обычная модель: выбирает система.
     static let strategy = TranslationSession.Strategy.highFidelity
 
     enum Failure: Error { case notInstalled, unsupported }
@@ -44,8 +44,8 @@ nonisolated enum AppleTranslator {
         #endif
     }
 
-    /// Переводит ли Apple Intelligence. Прямо система модель не называет, поэтому судим по документации:
-    /// highFidelity берёт Apple Intelligence, а без неё — обычную модель. Статусу скачанных языков верить нельзя:
+    /// Переводят ли Foundation Models. Прямо система модель не называет, поэтому судим по документации:
+    /// highFidelity берёт модель Apple Intelligence, а без него — обычную модель. Статусу скачанных языков верить нельзя:
     /// на iPhone обычная модель переводила и с языком, который числился нескачанным.
     static var usesIntelligence: Bool { SystemLanguageModel.default.isAvailable }
 

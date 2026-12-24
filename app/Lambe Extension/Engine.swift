@@ -43,13 +43,16 @@ nonisolated final class Engine: @unchecked Sendable {
     // Расширению Safari на iPhone система даёт около 179 МБ. Словарь модели занимает 85, остальное — эти буферы.
     // Веса в счёт не идут: они читаются с диска.
     private static let headCount = 1
-    private static let slotCount = 1
+    // Несколько абзацев за один проход: на iPhone 17 Pro Max это вдвое быстрее, а память почти не растёт.
+    private static let slotCount = 4
     private static let contextSize = 1024
     private static let batchSize = 512
     private static let microBatchSize = 32
     private static let spare = 32
-    /// Во сколько раз перевод может быть длиннее оригинала, в токенах.
-    private static let growth = 3
+    /// Во сколько раз перевод может быть длиннее оригинала, в токенах. Чем меньше запас, тем больше абзацев
+    /// помещается сразу, а не поместившийся перевод повторяется по частям.
+    private static let growth = 2
+    private static let shortest = 96
     #else
     private static let headCount = 3
     private static let slotCount = 6
@@ -58,6 +61,7 @@ nonisolated final class Engine: @unchecked Sendable {
     private static let microBatchSize = 1024
     private static let spare = 512
     private static let growth = 4
+    private static let shortest = 160
     #endif
     /// Страница переводится целиком, поэтому после неё модель обычно уже не нужна, а загружается она быстро.
     private static let idleTimeout: TimeInterval = 30
@@ -198,7 +202,7 @@ nonisolated final class Engine: @unchecked Sendable {
             let head = tokenize(job.head).count
             let own = tokens.count - head
             // Русский текст длиннее исходного, но предел не даёт модели зациклиться.
-            let limit = max(160, own * Self.growth)
+            let limit = max(Self.shortest, own * Self.growth)
             // Начало запроса хранится один раз, а для нового освободится место самого старого.
             let kept = heads.filter { $0.text != job.head }.sorted { $0.used > $1.used }.prefix(Self.headCount - 1)
             let used = head + kept.reduce(0) { $0 + $1.tokens.count } + slots.reduce(0) { $0 + $1.reserved }

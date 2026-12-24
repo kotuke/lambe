@@ -3,7 +3,5 @@
 (async () => {
   const { autoSites = [] } = await browser.storage.local.get('autoSites');
   if (!autoSites.includes(location.hostname.replace(/^www\./, ''))) return;
-  // content.js увидит флаг и отличит автоперевод от нажатия кнопки.
-  globalThis.__lambeAuto = true;
   await browser.runtime.sendMessage({ type: 'auto' });
 })();

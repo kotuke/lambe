@@ -1,7 +1,9 @@
 (() => {
   // Файл внедряется при каждом нажатии кнопки. Со второго раза — только переключение.
-  const automatic = !!globalThis.__lambeAuto;
-  delete globalThis.__lambeAuto;
+  // Когда пользователь разрешает доступ к сайту, Safari на iOS начинает запускать auto.js дважды,
+  // поэтому без нажатия не переключаем.
+  const automatic = !globalThis.__lambeClicked;
+  delete globalThis.__lambeClicked;
   if (globalThis.__lambe) {
     if (!automatic) globalThis.__lambe.toggle();
     return;
@@ -516,6 +518,8 @@
     showPanel({
       model: 'Модель не скачана. Откройте приложение Lambe и скачайте её',
       host: 'Chrome не подключён. Откройте приложение Lambe и нажмите «Подключить»',
+      language: 'Язык страницы не скачан. Откройте приложение Lambe и скачайте его',
+      unsupported: 'Переводчик Apple не знает язык этой страницы',
     }[error?.error] ?? 'Не удалось перевести. Нажмите кнопку ещё раз', { timeout: 12000 });
   }
 
@@ -612,6 +616,13 @@
         input.drawn:checked::after { transform: translateX(16px); }
         input:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { input.drawn, input.drawn::after { transition: none; } }
+        /* На телефоне панель ближе к краю экрана, а кнопки рассчитаны на палец. */
+        @media (pointer: coarse) {
+          section { right: max(12px, env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); font-size: 16px; line-height: 22px; }
+          .close { width: 44px; height: 44px; margin: -11px -12px -11px 0; }
+          .switch { min-height: 44px; padding: 5px 16px; }
+          label { min-height: 44px; }
+        }
         @media (prefers-color-scheme: dark) {
           section { color: #f5f5f7; background: #2c2c2e; box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .4); }
           .ring { stroke: #5fc7b2; }
@@ -680,7 +691,8 @@
     clearTimeout(panelTimer);
     panel.timed = true;
     // Отсчёт начнётся, когда указатель уйдёт с панели.
-    if (panel.section.matches(':hover')) return;
+    // После касания :hover остаётся на элементе, поэтому проверяем его только с мышью.
+    if (matchMedia('(hover: hover)').matches && panel.section.matches(':hover')) return;
     panelTimer = setTimeout(hidePanel, timeout);
   }
 

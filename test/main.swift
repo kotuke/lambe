@@ -1,6 +1,6 @@
 import AppKit
 
-// Использование: harness <расширение> <страница> <папка для снимков> [check | auto]
+// Использование: harness <расширение> <страница> <папка для снимков> [check | auto | split]
 let args = CommandLine.arguments
 if let mode = ProcessInfo.processInfo.environment["FAKE"] { 
     // DELAY — секунды на один запрос: без задержки не видно, как идёт перевод.
@@ -142,6 +142,47 @@ func fake(_ text: String, mode: String) -> String {
     return failed == 0 ? 0 : 1
 }
 
+/// Текст, который скрипты разбили на слова, буквы и строки: test/page-split.html.
+@MainActor func checkSplit(_ h: Harness, out: String) async -> Int32 {
+    var failed = 0
+    func expect(_ name: String, _ ok: Bool, _ detail: Any? = nil) {
+        if !ok { failed += 1 }
+        print(ok ? "ok  " : "FAIL", name)
+        if !ok, let detail { print("     ", detail) }
+    }
+    func check(_ name: String, _ code: String) async { expect(name, (await h.js(code) as? NSNumber)?.boolValue == true) }
+    let html = "return document.body.innerHTML"
+    let before = await h.js(html) as? String
+    await h.snapshot("\(out)/split-before.png")
+    h.press()
+    try? await Task.sleep(for: .seconds(1))
+    await h.settle()
+    await h.snapshot("\(out)/split-after.png")
+    // Каждый абзац описывает себя сам: data-phrase — что должна получить модель, несколько фраз разделены знаком |.
+    let blocks = await h.js("return [...document.querySelectorAll('[data-phrase]')].map(e => [e.id, e.dataset.phrase, [...e.childNodes].filter(n => !n.classList?.contains('code')).map(n => n.innerText ?? n.nodeValue).join(' ')])") as? [[String]] ?? []
+    expect("абзацы найдены", blocks.count > 10)
+    for block in blocks {
+        let phrases = block[1].split(separator: "|").map(String.init)
+        expect("\(block[0]): фраза целая", phrases.allSatisfy(h.texts.contains), h.texts.filter { text in phrases.contains { $0.contains(text.prefix(6)) } })
+        expect("\(block[0]): переведена", block[2].contains(#/[а-яё]{2}/#) && !block[2].contains(#/[a-z]{3}/#), block[2])
+    }
+    let known = Set(blocks.flatMap { $0[1].split(separator: "|").map(String.init) })
+    expect("лишних запросов нет", h.texts.allSatisfy(known.contains), h.texts.filter { !known.contains($0) })
+    await check("код не тронут", "return [...document.querySelectorAll('.code')].every(e => !/[а-яё]/i.test(e.textContent))")
+    await check("строки не выходят за край", "return [...document.querySelectorAll('[data-phrase]')].every(e => e.scrollWidth <= e.clientWidth + 1)")
+    await check("абзацы не налезают друг на друга", "const all = [...document.querySelectorAll('[data-phrase]')]; return all.every((e, i) => { const r = document.createRange(); r.selectNodeContents(e); return !all[i + 1] || r.getBoundingClientRect().bottom <= all[i + 1].getBoundingClientRect().top + 1 })")
+    let count = h.requests
+    try? await Task.sleep(for: .seconds(2))
+    expect("в покое запросов нет", h.requests == count)
+    h.press()
+    try? await Task.sleep(for: .seconds(1))
+    let after = await h.js(html) as? String
+    expect("оригинал восстановлен дословно", before == after, after)
+    h.printErrors()
+    print(failed == 0 ? "Все проверки прошли" : "Не прошло: \(failed)")
+    return failed == 0 ? 0 : 1
+}
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 
@@ -151,6 +192,7 @@ Task { @MainActor in
     let out = args[3]
     await h.snapshot("\(out)/before.png")
     if args.contains("auto") { exit(await checkAuto(h, page: URL(string: args[2])!, out: out)) }
+    if args.contains("split") { exit(await checkSplit(h, out: out)) }
     let html = "return document.body.innerHTML"
     let before = await h.js(html) as? String
     let start = Date()

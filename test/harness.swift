@@ -12,6 +12,7 @@ final class Harness: NSObject, WKWebExtensionControllerDelegate, WKWebExtensionT
     var loaded: CheckedContinuation<Void, Never>?
     var requests = 0, tagged = 0, retries = 0
     var nativeTime = 0.0
+    var texts: [String] = []
 
     func open(extensionAt path: String, page: URL) async throws {
         let webExtension = try await WKWebExtension(resourceBaseURL: URL(fileURLWithPath: path, isDirectory: true))
@@ -121,6 +122,7 @@ final class Harness: NSObject, WKWebExtensionControllerDelegate, WKWebExtensionT
     func webExtensionController(_ c: WKWebExtensionController, sendMessage message: Any, toApplicationWithIdentifier id: String?, for e: WKWebExtensionContext, replyHandler: @escaping (Any?, (any Error)?) -> Void) {
         let message = message as? [String: Any] ?? [:]
         requests += 1; active += 1
+        if message["action"] as? String == "translate" { texts.append(message["text"] as? String ?? "") }
         if message["retry"] as? Bool == true { retries += 1 }
         else if (message["text"] as? String)?.contains("</t") == true { tagged += 1 }
         let start = Date()

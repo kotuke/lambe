@@ -22,7 +22,7 @@ browser.action.onClicked.addListener(async (tab) => {
 });
 
 function inject(tabId) {
-  return browser.scripting.executeScript({ target: { tabId }, files: ['markup.js', 'content.js'] });
+  return browser.scripting.executeScript({ target: { tabId }, files: ['markup.js', 'phrases.js', 'content.js'] });
 }
 
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {

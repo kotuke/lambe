@@ -44,22 +44,10 @@ nonisolated enum AppleTranslator {
         #endif
     }
 
-    enum Engine { case intelligence, standard }
-
-    /// Какой из моделей Apple переведёт язык. Прямо система этого не говорит, поэтому судим по скачанному.
-    /// nil — язык ещё не готов.
-    static func engine(for code: String) async -> Engine? {
-        guard await status(code) == .installed else { return nil }
-        #if targetEnvironment(simulator)
-        return .standard
-        #else
-        let standard = await LanguageAvailability(preferredStrategy: .lowLatency)
-            .status(from: .init(identifier: code), to: .init(identifier: Language.target))
-        // Обычная модель языка не скачана, а он готов: значит, переводит Apple Intelligence.
-        // Если скачана, решает Apple Intelligence: без неё система берёт обычную.
-        return standard != .installed || SystemLanguageModel.default.isAvailable ? .intelligence : .standard
-        #endif
-    }
+    /// Переводит ли Apple Intelligence. Прямо система модель не называет, поэтому судим по документации:
+    /// highFidelity берёт Apple Intelligence, а без неё — обычную модель. Статусу скачанных языков верить нельзя:
+    /// на iPhone обычная модель переводила и с языком, который числился нескачанным.
+    static var usesIntelligence: Bool { SystemLanguageModel.default.isAvailable }
 
     private static func check(_ code: String) async throws {
         switch await status(code) {

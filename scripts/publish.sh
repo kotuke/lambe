@@ -20,7 +20,7 @@ if gh release view "v$version" >/dev/null 2>&1; then
   echo "Выпуск $version на GitHub уже есть."
   git diff --quiet "v$version" -- extension || fail "После выпуска $version расширение изменилось. Поднимите версию."
 else
-  node --test test/markup.test.mjs test/store.test.mjs test/appcast.test.mjs >/dev/null || fail "Тесты не прошли: node --test test/markup.test.mjs test/store.test.mjs test/appcast.test.mjs"
+  node --test test/markup.test.mjs test/phrases.test.mjs test/store.test.mjs test/appcast.test.mjs >/dev/null || fail "Тесты не прошли: node --test test/markup.test.mjs test/phrases.test.mjs test/store.test.mjs test/appcast.test.mjs"
   node test/chrome.mjs || fail "Проверка в Chrome не прошла."
   NOTARY_PROFILE="${NOTARY_PROFILE:-kotuke-notary}" scripts/release.sh
   # Отсюда установленные приложения узнают о новой версии.

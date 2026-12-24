@@ -72,7 +72,7 @@ export const { id } = await send('Extensions.loadUnpacked', { path: extension })
 const { targetInfos } = await send('Target.getTargets');
 const { targetId } = targetInfos.find((target) => target.type === 'page');
 const attach = async (target) => (await send('Target.attachToTarget', { targetId: target, flatten: true })).sessionId;
-const tab = await attach(targetId);
+export const tab = await attach(targetId);
 await send('Page.enable', {}, tab);
 export const resize = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: SCALE, mobile: false }, tab);
 await resize(WIDTH, HEIGHT);

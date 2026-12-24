@@ -20,7 +20,7 @@
   <img src="docs/images/hero-light.webp" alt="Одна и та же статья, переведённая Lambe в браузере на Mac и в Safari на iPhone">
 </picture>
 
-[Скачать для Mac](https://github.com/kotuke/lambe/releases/latest) · [Сайт](https://kotuke.ru/lambe/) · [Собрать для iPhone](#iphone-и-ipad) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
+[Скачать для Mac](https://github.com/kotuke/lambe/releases/latest) · [Сайт](https://kotuke.ru/lambe/) · [Собрать для iPhone](#iphone) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
 
 </div>
 
@@ -32,7 +32,7 @@
 - **Объяснения.** Выделите слово или фразу и нажмите значок с вопросом. Пока только на Mac.
 - **Автоперевод.** Включается отдельно для каждого сайта.
 - **Две модели на Mac.** 4B быстрее, 12B реже ошибается в смысле.
-- **iPhone и iPad.** Прототип для Safari: TranslateGemma 4B или модели Apple.
+- **iPhone.** Прототип для Safari: TranslateGemma 4B или модели Apple.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-dark.webp">
@@ -80,7 +80,7 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 
 Модель загружается при первом запросе и выгружается через 30 секунд простоя.
 
-## iPhone и iPad
+## iPhone
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-dark.webp">
@@ -91,7 +91,7 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 или TranslateGemma 4B, обе модели работают на самом устройстве. Объяснений на iOS пока нет.
 
 TranslateGemma 4B скачивают в приложении, 2,5 ГБ. Apple Intelligence и языки ей не нужны, переводит она точнее, но медленнее.
-Предлагаем её на устройствах с 8 ГБ памяти и больше. Расширению Safari система даёт около 179 МБ, поэтому буферы
+Предлагаем её на iPhone с 8 ГБ памяти и больше. Расширению Safari система даёт около 179 МБ, поэтому буферы
 в `Engine.swift` на iOS меньше, чем на Mac, а длинный абзац делится на части, которые переводятся одновременно.
 Qwen3.5-4B в эту память не помещается: при замере в приложении она заняла 237 МБ против 177 у TranslateGemma.
 
@@ -104,7 +104,7 @@ Qwen3.5-4B в эту память не помещается: при замере
 1. Войдите в свой Apple Account в Xcode → Settings → Accounts: общую папку `group.com.kotuke.lambe` Xcode регистрирует в нём.
    Затем откройте `app/Lambe.xcodeproj`, выберите схему Lambe iOS и свой iPhone, нажмите Run.
 2. Скачайте TranslateGemma 4B или, если в приложении есть строка «Скачанные языки», нужные языки. Затем включите расширение в настройках Safari.
-3. На странице нажмите кнопку меню у адреса и выберите Ламбе: так приложение и расширение называются на iPhone и iPad.
+3. На странице нажмите кнопку меню у адреса и выберите Ламбе: так приложение и расширение называются на iPhone.
 
 Круглая кнопка на странице та же, что на Mac, только крупнее.
 
@@ -145,8 +145,9 @@ Qwen3.5-4B в эту память не помещается: при замере
 - `app/Lambe Extension/Engine.swift` — загрузка модели и параллельная генерация. Общий для Mac и iOS, размеры буферов разные.
 - `app/Lambe Extension/Lambe.entitlements` — чтение папки с моделью. Доступа в сеть нет ни у расширения Safari, ни у `lambe-host`.
 - `app/Shared/Language.swift` — определение языка и замена меток, общее для Mac и iOS. Целевой язык задан здесь.
-- `app/Lambe iOS` — приложение для iPhone и iPad: выбор и загрузка модели, скачивание языков, путь к настройкам Safari, проверка перевода. Шкалы скорости и точности в `ModelCard.swift` — оценки по замерам на iPhone 17 Pro Max.
+- `app/Lambe iOS` — приложение для iPhone: выбор и загрузка модели, скачивание языков, путь к настройкам Safari, проверка перевода. Шкалы скорости и точности в `ModelCard.swift` — оценки по замерам на iPhone 17 Pro Max.
 - `app/Lambe iOS Extension` — расширение Safari для iOS: свой `manifest.json` и `AppleTranslator.swift` с переводчиком Apple и `SimulatorEngine.swift` с подменой llama.cpp для симулятора. Скрипты общие, из `extension`.
+- `store/APPSTORE.md` — тексты, снимки и порядок для App Store.
 - `app/Shared/Model.swift` — список моделей и выбранная модель, общий для приложения и расширения.
 - `app/Shared/Downloader.swift` — скачивание и проверка модели, общее для Mac и iOS. На iOS загрузку ведёт система, поэтому она идёт и при закрытом приложении.
 - `app/Lambe/ViewController.swift` — окно с выбором модели.

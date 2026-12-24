@@ -1,9 +1,9 @@
 // Снимки для магазина, 1280×800: SITE=store/demo HOST_NAME=earthrise.example SIZE=1280x800x1 node store/shots.mjs <программа с движком> store/images
-import { click, go, HEIGHT, inside, js, picture, press, register, resize, shot, sleep, stop, until, WIDTH } from '../test/chrome-lab.mjs';
+import { click, go, said, HEIGHT, inside, js, picture, press, register, resize, shot, sleep, stop, until, WIDTH } from '../test/chrome-lab.mjs';
 
 const translate = async () => {
   await press();
-  if (!await until(async () => (await inside('lambe-toast'))?.includes('Страница переведена'))) throw new Error('Страница не переведена');
+  if (!await until(async () => (await said())?.includes('Страница переведена'))) throw new Error('Страница не переведена');
   await sleep(500);
 };
 
@@ -13,6 +13,8 @@ await resize(570, 650);
 await go('index.html');
 const before = await picture();
 await translate();
+await click(570 - 44, 650 - 44);
+await sleep(300);
 const after = await picture();
 await resize(WIDTH, HEIGHT);
 await go('pair.html');

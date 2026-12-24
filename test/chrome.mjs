@@ -2,7 +2,7 @@
 // node test/chrome.mjs [программа с движком] [папка для снимков]. Без программы — подставная.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { click, expectedID, go, id, inside, js, phone, press, program, real, register, shot, shots, sleep, stop, until, worker } from './chrome-lab.mjs';
+import { click, expectedID, go, id, inside, js, key, move, phone, press, program, real, register, said, shot, shots, sleep, stop, until, worker } from './chrome-lab.mjs';
 
 let failed = 0;
 const expect = (name, ok, detail = '') => { if (!ok) failed++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : detail); };
@@ -11,7 +11,8 @@ expect('идентификатор совпадает с тем, что в пр�
 const heading = `document.querySelector('h1').textContent`;
 const translated = () => js(`/[а-яё]{3}/i.test(${heading})`);
 const original = () => js(`!/[а-яё]/i.test(${heading})`);
-const panelSays = (text) => async () => (await inside('lambe-toast'))?.includes(text);
+const panelSays = (text) => async () => (await said())?.includes(text);
+const closed = async () => await inside('lambe-toast') === '';
 
 await go('page.html');
 expect('без нажатия страница не переведена', await original());
@@ -28,7 +29,8 @@ await press();
 await sleep(800);
 await shot('progress');
 expect('кнопка переводит страницу', await until(translated));
-expect('страница переведена до конца', await until(panelSays('Страница переведена')), await inside('lambe-toast'));
+expect('страница переведена до конца', await until(panelSays('Страница переведена')), await said());
+expect('меню закрыто, пока не нажата круглая кнопка', await closed(), await inside('lambe-toast'));
 expect('дальний абзац переведён', await js(`/[а-яё]{3}/i.test(document.getElementById('far').textContent)`));
 expect('ссылки и код на месте', await js(`document.querySelectorAll('#nav a').length === 3 && document.getElementById('code').textContent.includes('npm install')`));
 const icons = await js('icons', background);
@@ -36,7 +38,16 @@ expect('кольцо на кнопке менялось и исчезло', icon
 if (shots) icons.forEach((data, i) => writeFileSync(join(shots, `icon-${i}.png`), Buffer.from(data, 'base64')));
 await shot('translated');
 
-const flip = () => click(1200 - 52, 900 - 45);
+// Круглая кнопка в углу, над ней меню: пункт с оригиналом и переключатель автоперевода.
+const button = () => click(1200 - 44, 900 - 44);
+const swap = () => click(1200 - 200, 900 - 146);
+const flip = () => click(1200 - 53, 900 - 106);
+await button();
+expect('круглая кнопка открыла меню', await until(async () => (await inside('lambe-toast')).includes('Показать оригинал'), 3000), await inside('lambe-toast'));
+await shot('menu');
+await key('Escape', 27);
+expect('Esc закрыл меню', await closed(), await inside('lambe-toast'));
+await button();
 await flip();
 expect('автоперевод включён', await until(panelSays('переведутся сами'), 3000), await inside('lambe-toast'));
 await shot('enabled');
@@ -46,15 +57,24 @@ expect('панель сообщает об автопереводе', await unti
 await js(`chrome.tabs.query({ active: true }).then(([tab]) => inject(tab.id))`, await worker());
 await sleep(500);
 expect('повторный автозапуск перевод не выключает', await translated());
-await click(1200 - 250, 900 - 78);
-expect('кнопка в панели показала оригинал', await until(original, 3000));
-await click(1200 - 250, 900 - 78);
-expect('та же кнопка вернула перевод', await until(translated, 5000));
+await button();
+await swap();
+expect('пункт меню показал оригинал', await until(original, 3000));
+expect('после выбора меню закрылось', await closed(), await inside('lambe-toast'));
+await button();
+await swap();
+expect('тот же пункт вернул перевод', await until(translated, 5000));
+await move(1200 - 44, 900 - 44);
+await sleep(7000);
+expect('под указателем кнопка не исчезает', await inside('lambe-toast') !== null);
+await move(300, 300);
+expect('без указателя кнопка исчезла', await until(async () => await inside('lambe-toast') === null, 8000));
 await go('page-ru.html');
 await sleep(1500);
 expect('русская страница не тронута', await js(`document.body.textContent.includes('The quick brown fox')`) && await inside('lambe-toast') === null);
 await go('page-next.html');
 await until(translated);
+await button();
 await flip();
 expect('автоперевод выключен', await until(panelSays('выключен'), 3000), await inside('lambe-toast'));
 await go('page.html');
@@ -71,21 +91,21 @@ await shot('explain');
 
 await phone(390, 844);
 await go('page.html');
-const button = () => click(390 - 44, 844 - 44);
+const thumb = () => click(390 - 44, 844 - 44);
 await press();
-expect('на телефоне меню закрыто, пока не нажата круглая кнопка', await until(translated) && await inside('lambe-toast') === '', await inside('lambe-toast'));
+expect('на телефоне меню закрыто, пока не нажата круглая кнопка', await until(translated) && await closed(), await inside('lambe-toast'));
 await shot('phone');
-await button();
-expect('круглая кнопка открыла меню', await until(panelSays('Показать оригинал'), 3000), await inside('lambe-toast'));
+await thumb();
+expect('круглая кнопка открыла меню', await until(async () => (await inside('lambe-toast')).includes('Показать оригинал'), 3000), await inside('lambe-toast'));
 await shot('phone-menu');
 await sleep(7000);
 expect('открытое меню не исчезает', await panelSays('Страница переведена')(), await inside('lambe-toast'));
 await click(100, 100);
-expect('нажатие мимо закрыло меню', await inside('lambe-toast') === '', await inside('lambe-toast'));
-await button();
+expect('нажатие мимо закрыло меню', await closed(), await inside('lambe-toast'));
+await thumb();
 await click(390 - 200, 844 - 170);
 expect('пункт меню показал оригинал', await until(original, 3000), await inside('lambe-toast'));
-expect('после выбора меню закрылось', await inside('lambe-toast') === '', await inside('lambe-toast'));
+expect('после выбора меню закрылось', await closed(), await inside('lambe-toast'));
 expect('кнопка исчезла после отсчёта', await until(async () => await inside('lambe-toast') === null, 8000), await inside('lambe-toast'));
 
 if (process.env.IDLE) {

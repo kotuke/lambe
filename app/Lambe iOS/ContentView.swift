@@ -13,20 +13,20 @@ struct ContentView: View {
         }
     }
 
-    private struct TrialFailure: Error {}
-
     private static let extensionID = "com.kotuke.lambe.Extension"
 
     static let downloader = Downloader()
+
+    /// Цвет логотипа, а в тёмной теме светлее, чтобы шкалы и значки не терялись на чёрном.
+    private static let tint = Color(uiColor: UIColor {
+        $0.userInterfaceStyle == .dark ? UIColor(red: 0.27, green: 0.73, blue: 0.63, alpha: 1) : UIColor(red: 0.12, green: 0.48, blue: 0.42, alpha: 1)
+    })
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var languages: [PageLanguage] = []
     @State private var download: TranslationSession.Configuration?
     @State private var problem: String?
     @State private var enabled: Bool?
-    @State private var sample = "The borrow checker ensures that references never outlive the data they point to."
-    @State private var result = ""
-    @State private var translating = false
     @State private var chosen = Model.current?.id
     @State private var intelligent = AppleTranslator.usesIntelligence
     @State private var loading: (received: Int64, checking: Bool)?
@@ -36,15 +36,13 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Form {
-                modelSection
-                // Языки скачивает только обычная модель, Foundation Models знают их сразу.
-                if chosen == nil, !intelligent { languageSection }
+                modelSections
                 safariSection
-                trialSection
+                if Model.small.isInstalled { deleteSection }
             }
             .navigationTitle("Ламбе")
         }
-        .tint(Color(red: 0.12, green: 0.48, blue: 0.42))
+        .tint(Self.tint)
         .onAppear {
             Self.downloader.onChange = showDownload
             Self.downloader.restore()
@@ -68,81 +66,97 @@ struct ContentView: View {
         }
     }
 
-    private var modelSection: some View {
-        Section {
-            if SystemLanguageModel.default.isAvailable {
-                option(Self.intelligentName, note: "Модель Apple Intelligence", isOn: chosen == nil && intelligent) { selectSystem(basic: false) }
-            }
-            option(Self.basicName, note: "Та же, что в приложении «Перевод»", isOn: chosen == nil && !intelligent) { selectSystem(basic: true) }
+    /// Каждая модель — отдельный раздел: так система сама рисует её карточкой.
+    private var modelSections: some View {
+        Group {
             if Model.isSupported {
-                if let loading {
-                    VStack(alignment: .leading, spacing: 8) {
-                        title(Self.ownName, note: Self.ownNote)
-                        if loading.checking {
-                            HStack {
-                                ProgressView()
-                                Text("Проверяю файл").foregroundStyle(.secondary)
-                            }
-                        } else {
-                            ProgressView(value: Double(loading.received), total: Double(Model.small.size)) { EmptyView() } currentValueLabel: {
-                                Text("\(Self.gigabytes(loading.received)) из \(Self.gigabytes(Model.small.size)) ГБ").monospacedDigit()
-                            }
+                Section {
+                    ownCard
+                } header: {
+                    Text("Модель перевода")
+                } footer: {
+                    if let failure { Text(failure).foregroundStyle(.red) }
+                }
+            }
+            // На неподходящем iPhone включить Apple Intelligence нельзя, и карточка только мешала бы.
+            if SystemLanguageModel.default.availability != .unavailable(.deviceNotEligible) {
+                Section {
+                    if SystemLanguageModel.default.isAvailable {
+                        card(Self.intelligentName, note: "Модель Apple Intelligence", speed: 2, accuracy: 2, isOn: chosen == nil && intelligent) {
+                            selectSystem(basic: false)
                         }
+                    } else {
+                        ModelCard(name: Self.intelligentName, note: SystemLanguageModel.default.availability == .unavailable(.modelNotReady)
+                            ? "Apple Intelligence ещё скачивается" : "Нужен включённый Apple Intelligence",
+                            speed: 2, accuracy: 2, isAvailable: false)
                     }
-                    if !loading.checking { Button("Отменить загрузку", role: .cancel) { Self.downloader.cancel() } }
-                } else if Model.small.isInstalled {
-                    option(Self.ownName, note: Self.ownNote, isOn: chosen == Model.small.id) {
-                        try? Model.small.select()
+                } header: {
+                    if !Model.isSupported { Text("Модель перевода") }
+                }
+            }
+            Section {
+                card(Self.basicName, note: "Та же, что в приложении «Перевод»", speed: 3, accuracy: 1, isOn: chosen == nil && !intelligent) {
+                    selectSystem(basic: true)
+                }
+            } footer: {
+                Text("Текст страниц не покидает iPhone.")
+            }
+        }
+        .listSectionSpacing(.compact)
+    }
+
+    @ViewBuilder private var ownCard: some View {
+        if let loading {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Self.ownName).font(.headline)
+                        Text(loading.checking ? "Проверяю файл" : "Скачано \(Self.gigabytes(loading.received)) из \(Self.gigabytes(Model.small.size)) ГБ")
+                            .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    Spacer()
+                    if loading.checking {
+                        ProgressView()
+                    } else {
+                        Button("Отменить", role: .cancel) { Self.downloader.cancel() }
+                            .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    }
+                }
+                if !loading.checking { ProgressView(value: Double(loading.received), total: Double(Model.small.size)) }
+            }
+            .padding(.vertical, 4)
+        } else if Model.small.isInstalled {
+            card(Self.ownName, note: "Бесплатная модель Google", speed: 1, accuracy: 3, isOn: chosen == Model.small.id) {
+                try? Model.small.select()
+                showDownload()
+            }
+        } else {
+            ModelCard(name: Self.ownName, note: "Модель Google, \(Self.gigabytes(Model.small.size)) ГБ", speed: 1, accuracy: 3) {
+                Button("Скачать") { Self.downloader.start(.small) }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    .accessibilityLabel("Скачать \(Self.ownName)")
+            }
+        }
+    }
+
+    private func card(_ name: String, note: String, speed: Int, accuracy: Int, isOn: Bool, choose: @escaping () -> Void) -> some View {
+        Button(action: choose) { ModelCard(name: name, note: note, speed: speed, accuracy: accuracy, isOn: isOn) }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var deleteSection: some View {
+        Section {
+            Button("Удалить \(Self.ownName)", role: .destructive) { deleting = true }
+                .confirmationDialog("Удалить \(Self.ownName)?", isPresented: $deleting, titleVisibility: .visible) {
+                    Button("Удалить", role: .destructive) {
+                        Model.small.delete()
                         showDownload()
                     }
-                    Button("Удалить \(Self.ownName)", role: .destructive) { deleting = true }
-                        .confirmationDialog("Удалить \(Self.ownName)?", isPresented: $deleting, titleVisibility: .visible) {
-                            Button("Удалить", role: .destructive) {
-                                Model.small.delete()
-                                showDownload()
-                            }
-                        } message: {
-                            Text("Освободится \(Self.gigabytes(Model.small.size)) ГБ. Переводить будет модель Apple.")
-                        }
-                } else {
-                    Button { Self.downloader.start(.small) } label: {
-                        Label {
-                            title("Скачать \(Self.ownName), \(Self.gigabytes(Model.small.size)) ГБ", note: Self.ownNote, color: .accentColor)
-                        } icon: {
-                            Image(systemName: "arrow.down.circle")
-                        }
-                    }
+                } message: {
+                    Text("Освободится \(Self.gigabytes(Model.small.size)) ГБ. Переводить будет модель Apple.")
                 }
-            }
-        } header: {
-            Text("Модель перевода")
-        } footer: {
-            VStack(alignment: .leading, spacing: 8) {
-                if let failure { Text(failure).foregroundStyle(.red) }
-                Text("\(chosen == nil ? modelNote : "Работает без интернета, языки скачивать не нужно.") Текст страниц не покидает устройство.")
-                if Model.isSupported, !Model.small.isInstalled, loading == nil {
-                    Text("\(Self.ownName) работает и без Apple Intelligence, переводит точнее, но медленнее.")
-                }
-            }
         }
-    }
-
-    private func title(_ name: String, note: String, color: Color = .primary) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(name).foregroundStyle(color)
-            Text(note).font(.footnote).foregroundStyle(Color.secondary)
-        }
-    }
-
-    private func option(_ name: String, note: String, isOn: Bool, choose: @escaping () -> Void) -> some View {
-        Button(action: choose) {
-            HStack {
-                title(name, note: note)
-                Spacer()
-                if isOn { Image(systemName: "checkmark").fontWeight(.semibold) }
-            }
-        }
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func showDownload() {
@@ -163,7 +177,6 @@ struct ContentView: View {
     private static let intelligentName = "Foundation Models"
     private static let basicName = "Обычная модель Apple"
     private static let ownName = "TranslateGemma 4B"
-    private static let ownNote = "Бесплатная модель Google"
 
     private static func gigabytes(_ bytes: Int64) -> String {
         (Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))
@@ -171,66 +184,60 @@ struct ContentView: View {
 
     private var modelName: String { chosen != nil ? Self.ownName : intelligent ? Self.intelligentName : Self.basicName }
 
-    private var modelNote: String {
-        switch SystemLanguageModel.default.availability {
-        case .available where !intelligent: "Обычная модель самая быстрая, но ошибается чаще TranslateGemma. Ей нужны скачанные языки."
-        case .available: "Для Foundation Models нужен включённый Apple Intelligence, скачивать языки не нужно."
-        case .unavailable(.modelNotReady): "Для Foundation Models нужен Apple Intelligence, а он ещё скачивается. Пока переводит обычная модель, ей нужны скачанные языки."
-        case .unavailable(.appleIntelligenceNotEnabled): "Для Foundation Models нужен включённый Apple Intelligence. Сейчас он выключен, поэтому переводит обычная модель, ей нужны скачанные языки."
-        case .unavailable(.deviceNotEligible): "Для Foundation Models нужен Apple Intelligence, а это устройство его не поддерживает. Обычной модели нужны скачанные языки."
-        default: "Для неё нужны скачанные языки."
-        }
-    }
-
-    private var languageSection: some View {
-        Section {
-            DisclosureGroup("Готово языков: \(languages.count(where: \.installed))") {
-                ForEach(languages.filter(\.installed)) { Text($0.name) }
-            }
-            if languages.contains(where: { !$0.installed }) {
-                Menu {
-                    ForEach(languages.filter { !$0.installed }) { language in
-                        Button(language.name) { start(language.id) }
-                    }
-                } label: {
-                    Label("Скачать язык", systemImage: "arrow.down.circle")
-                }
-                .disabled(download != nil)
-            }
-        } header: {
-            Text("Языки страниц")
-        } footer: {
-            if let problem { Text(problem) }
-        }
-    }
-
     private var safariSection: some View {
         Section {
-            if let enabled {
-                Label(enabled ? "Расширение включено" : "Расширение выключено",
-                      systemImage: enabled ? "checkmark.circle.fill" : "circle")
-            }
-            Button("Открыть настройки расширений") {
+            Button {
                 SFSafariSettings.openExtensionsSettings(forIdentifiers: [Self.extensionID]) { _ in }
+            } label: {
+                LabeledContent {
+                    if let enabled { Text(enabled ? "Включено" : "Выключено") }
+                } label: {
+                    Label("Расширение Safari", systemImage: "safari")
+                }
             }
-        } header: {
-            Text("Safari")
+            .tint(.primary)
+            // Языки скачивает только обычная модель, Foundation Models знают их сразу.
+            if chosen == nil, !intelligent {
+                NavigationLink { languageList } label: {
+                    LabeledContent {
+                        Text(languages.count(where: \.installed), format: .number)
+                    } label: {
+                        Label("Скачанные языки", systemImage: "globe")
+                    }
+                }
+            }
+            NavigationLink { TrialView(modelName: modelName) } label: {
+                Label("Проверить перевод", systemImage: "text.magnifyingglass")
+            }
         } footer: {
-            Text("""
-            Если настройки открылись на главной странице, перейдите в «Приложения → Safari → Расширения» (Apps → Safari → Extensions) и включите Ламбе.
-
-            Затем откройте страницу в Safari, нажмите кнопку меню у адреса и выберите Ламбе. Повторное нажатие вернёт оригинал.
-            """)
+            Text(enabled == false
+                ? "Включите Ламбе в настройках расширений. Если открылась главная страница настроек, перейдите в «Приложения → Safari → Расширения» (Apps → Safari → Extensions)."
+                : "Чтобы перевести страницу, нажмите в Safari кнопку меню у адреса и выберите Ламбе. Повторное нажатие вернёт оригинал.")
         }
     }
 
-    private var trialSection: some View {
-        Section("Проверка перевода") {
-            TextField("Текст", text: $sample, axis: .vertical)
-            Button(translating ? "Перевожу" : "Перевести", action: translateSample)
-                .disabled(translating || sample.isEmpty)
-            if !result.isEmpty { Text(result).textSelection(.enabled) }
+    private var languageList: some View {
+        Form {
+            Section("Скачаны") {
+                ForEach(languages.filter(\.installed)) { Text($0.name) }
+            }
+            Section {
+                ForEach(languages.filter { !$0.installed }) { language in
+                    Button { start(language.id) } label: {
+                        LabeledContent(language.name) { Image(systemName: "arrow.down.circle").foregroundStyle(.tint) }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Скачать язык: \(language.name)")
+                }
+                .disabled(download != nil)
+            } header: {
+                Text("Можно скачать")
+            } footer: {
+                if let problem { Text(problem).foregroundStyle(.red) }
+            }
         }
+        .navigationTitle("Языки страниц")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func start(_ id: String) {
@@ -260,35 +267,6 @@ struct ContentView: View {
         }
         languages = found.sorted { $0.name < $1.name }
         enabled = try? await SFSafariExtensionManager.stateOfExtension(withIdentifier: Self.extensionID).isEnabled
-    }
-
-    private func translateSample() {
-        translating = true
-        Task {
-            let start = ContinuousClock.now
-            do {
-                let page = Language.detect(sample)?.code ?? "en"
-                let text: String
-                if chosen == nil {
-                    text = try await AppleTranslator.translate(sample, page: page)
-                } else {
-                    let reply = await Translator.handle(["action": "translate", "text": sample, "lang": page])
-                    guard let answer = reply["text"] as? String else { throw TrialFailure() }
-                    text = answer
-                }
-                let seconds = (ContinuousClock.now - start) / .seconds(1)
-                result = "\(text)\n\(modelName), \(seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))) с"
-            } catch AppleTranslator.Failure.notInstalled {
-                result = "Сначала скачайте язык этого текста."
-            } catch AppleTranslator.Failure.unsupported {
-                result = "Переводчик Apple не знает этот язык."
-            } catch is TrialFailure {
-                result = "Не удалось перевести. Попробуйте ещё раз."
-            } catch {
-                result = "Не удалось перевести: \(error.localizedDescription)"
-            }
-            translating = false
-        }
     }
 }
 

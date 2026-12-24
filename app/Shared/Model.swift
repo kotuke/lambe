@@ -86,7 +86,8 @@ nonisolated struct Model: Sendable {
     }
 
     func delete() {
-        Self.selectSystem()
+        // Выбранную обычную модель Apple удаление своей не сбрасывает.
+        if Self.chosenID == id { Self.selectSystem() }
         try? FileManager.default.removeItem(at: url)
     }
     #endif

@@ -100,6 +100,8 @@
       "children": [
         { "path": "LambeApp.swift", "target-membership": [ "Lambe iOS/compile-sources" ] },
         { "path": "ContentView.swift", "target-membership": [ "Lambe iOS/compile-sources" ] },
+        { "path": "ModelCard.swift", "target-membership": [ "Lambe iOS/compile-sources" ] },
+        { "path": "TrialView.swift", "target-membership": [ "Lambe iOS/compile-sources" ] },
         { "path": "Lambe.entitlements" },
       ],
     }, {

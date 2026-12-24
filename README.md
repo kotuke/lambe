@@ -1,14 +1,43 @@
+<div align="center">
+
 <img src="extension/images/icon-256.png" width="128" height="128" alt="Иконка Lambe">
 
 # Lambe
 
-Расширение для Safari и Chrome на Mac переводит открытую страницу на русский и объясняет выделенный текст.
-Модель TranslateGemma (4B или 12B на выбор) работает на этом Mac через llama.cpp: без сервера, порта и терминала.
-Текст страницы не покидает Mac. Меняется только текст внутри существующих элементов,
-поэтому шрифты, ссылки и вёрстка остаются прежними.
-Если в шрифте сайта нет кириллицы, Safari берёт запасной, а Lambe подгоняет его размер под основной.
+**Переводит страницы на русский прямо на Mac и iPhone.**<br>
+Расширение для Safari и Chrome с локальной моделью: текст страницы не уходит в интернет.
 
-![Переведённая страница](store/images/1-translated.png)
+[![Выпуск](https://img.shields.io/github/v/release/kotuke/lambe?label=%D0%B2%D1%8B%D0%BF%D1%83%D1%81%D0%BA&color=1f7a6b)](https://github.com/kotuke/lambe/releases/latest)
+![macOS 15.4+ на Apple Silicon](https://img.shields.io/badge/macOS-15.4%2B-black?logo=apple)
+![Прототип для iOS 26.4+](https://img.shields.io/badge/iOS-26.4%2B%20%C2%B7%20%D0%BF%D1%80%D0%BE%D1%82%D0%BE%D1%82%D0%B8%D0%BF-black?logo=apple)
+![Safari и Chrome](https://img.shields.io/badge/Safari%20%C2%B7%20Chrome-%D1%80%D0%B0%D1%81%D1%88%D0%B8%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-1f6feb)
+![Модель TranslateGemma](https://img.shields.io/badge/TranslateGemma-4B%20%C2%B7%2012B-4b6bfb)
+![Подписано Developer ID и заверено Apple](https://img.shields.io/badge/Developer%20ID-%D0%B7%D0%B0%D0%B2%D0%B5%D1%80%D0%B5%D0%BD%D0%BE%20Apple-555?logo=apple)
+[![Лицензия MIT](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-green)](LICENSE)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.webp">
+  <img src="docs/images/hero-light.webp" alt="Одна и та же статья, переведённая Lambe в браузере на Mac и в Safari на iPhone">
+</picture>
+
+[Скачать для Mac](https://github.com/kotuke/lambe/releases/latest) · [Сайт](https://kotuke.ru/lambe/) · [Собрать для iPhone](#iphone-и-ipad) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
+
+</div>
+
+## Возможности
+
+- **Перевод на устройстве.** TranslateGemma работает через llama.cpp: без сервера, порта и терминала.
+- **Вёрстка остаётся прежней.** Меняется только текст внутри существующих элементов, поэтому шрифты и ссылки на месте.
+  Если в шрифте сайта нет кириллицы, Safari берёт запасной, а Lambe подгоняет его размер под основной.
+- **Объяснения.** Выделите слово или фразу и нажмите значок с вопросом. Пока только на Mac.
+- **Автоперевод.** Включается отдельно для каждого сайта.
+- **Две модели на Mac.** 4B быстрее, 12B реже ошибается в смысле.
+- **iPhone и iPad.** Прототип для Safari: TranslateGemma 4B или модели Apple.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-dark.webp">
+  <img src="docs/images/mac-light.webp" alt="Страница на английском, её перевод и объяснение выделенных слов">
+</picture>
 
 ## Установка
 
@@ -22,7 +51,7 @@
 Lambe живёт в строке меню. Внизу её окна можно выключить автоматическую проверку и запуск при входе или скрыть Lambe из Dock.
 Версии до 0.4.3 включительно нужно один раз обновить вручную.
 
-[Сайт](https://kotuke.ru/lambe/) · [Политика конфиденциальности](store/PRIVACY.md) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
+[Политика конфиденциальности](store/PRIVACY.md)
 
 Lambe — «язык, речь» на квенья. У Толкина пишется Lambë и читается «ла́мбэ».
 
@@ -51,6 +80,11 @@ Chrome: в окне приложения Lambe нажмите «Подключи
 
 ## iPhone и iPad
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/iphone-dark.webp">
+  <img src="docs/images/iphone-light.webp" alt="Lambe на iPhone: переведённая страница, меню круглой кнопки и выбор модели">
+</picture>
+
 Прототип, в App Store его нет. Нужны iOS 26.4 или новее. Переводит системный переводчик Apple
 или TranslateGemma 4B, обе модели работают на самом устройстве. Объяснений на iOS пока нет.
 
@@ -78,6 +112,11 @@ Qwen3.5-4B в эту память не помещается: при замере
 ## Модель
 
 Модель выбирают и скачивают в окне приложения Lambe. Новый выбор действует со следующего перевода.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.webp">
+  <img src="docs/images/window-light.webp" alt="Окно Lambe на Mac: выбор модели, браузеры и настройки приложения">
+</picture>
 
 | | 4B, быстрая | 12B, точная |
 | --- | --- | --- |
@@ -114,6 +153,7 @@ Qwen3.5-4B в эту память не помещается: при замере
 - `app/Lambe/AppDelegate.swift` — запуск Sparkle. Адрес ленты и открытый ключ — в `Info.plist`.
 - `app/Lambe/com.kotuke.lambe.updates.plist` — запуск при входе в систему: Lambe появляется в строке меню без окна, аргумент `--background`. Если меняете этот файл, увеличьте `revision` в `LoginLaunch.swift`.
 - `scripts/appcast.mjs` — лента обновлений `appcast.xml` со списком изменений из `CHANGELOG.md`.
+- `scripts/readme-images.py` — картинки этого файла, порядок съёмки описан в нём. Снимки страниц делает `store/shots-site.mjs` в настоящем Chrome, снимок окна — `scripts/window-shot.swift`.
 - `vendor/Sparkle.framework`, `vendor/sparkle-tools` — Sparkle 2.11.1, MIT. Оставлены части для Apple Silicon, без `Downloader.xpc`.
 - `vendor/llama.xcframework` — llama.cpp v1.2.0 (b13368), MIT, оставлены части для macOS и для iOS без симулятора.
 

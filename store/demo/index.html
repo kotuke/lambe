@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earthrise</title>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: 720px 1fr; font: 21px/1.55 Charter, Georgia, serif; color: #1d2530; background: #fff; }
@@ -15,6 +16,14 @@
     article { padding: 26px 32px 8px; }
     h1 { font-size: 31px; margin-bottom: 14px; }
     p { margin-bottom: 14px; }
+  }
+  @media (max-width: 500px) { article { padding: 22px 24px 8px; } }
+  /* Safari на iPhone рисует страницу и под своей нижней панелью. */
+  @media (pointer: coarse) { body { height: calc(100vh + 60px); } }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; }
+    body { color: #e6e8ec; background: #17181c; }
+    a { color: #7fb4f0; }
   }
 </style>
 <body>

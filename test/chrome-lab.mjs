@@ -76,6 +76,8 @@ const tab = await attach(targetId);
 await send('Page.enable', {}, tab);
 export const resize = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: SCALE, mobile: false }, tab);
 await resize(WIDTH, HEIGHT);
+/** Светлая или тёмная тема: 'light', 'dark'. */
+export const theme = (value) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] }, tab);
 /** Сенсорный экран размером с телефон. */
 export const phone = async (width, height) => {
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: SCALE, mobile: true }, tab);
@@ -101,11 +103,19 @@ export const click = async (x, y) => {
 // Настоящее нажатие кнопки на панели Chrome: оно же будит service worker.
 const { targetInfos: tabs } = await send('Target.getTargets', { filter: [{ type: 'tab' }] });
 export const press = () => send('Extensions.triggerAction', { id, targetId: tabs[0].targetId });
-export const picture = async () => (await send('Page.captureScreenshot', {}, tab)).data;
-export const shot = async (name) => {
+export const picture = async (clip) => (await send('Page.captureScreenshot', clip ? { clip: { ...clip, scale: 1 } } : {}, tab)).data;
+export const shot = async (name, clip) => {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
-  writeFileSync(join(shots, name + '.png'), Buffer.from(await picture(), 'base64'));
+  writeFileSync(join(shots, name + '.png'), Buffer.from(await picture(clip), 'base64'));
+};
+/** Рамка узла внутри закрытого Shadow DOM: host — атрибут или id элемента страницы, name — класс или тег внутри него. */
+export const frame = async (hostId, name) => {
+  const { root: document } = await send('DOM.getDocument', { depth: -1, pierce: true }, tab);
+  const find = (node, test) => test(node) ? node : [...node.children ?? [], ...node.shadowRoots ?? []].map((child) => find(child, test)).find(Boolean);
+  const has = (value) => (node) => node.nodeName === value.toUpperCase() || node.attributes?.some((item) => item.split(' ').includes(value));
+  const { model: { border } } = await send('DOM.getBoxModel', { nodeId: find(find(document, has(hostId)), has(name)).nodeId }, tab);
+  return { x: border[0], y: border[1], width: border[2] - border[0], height: border[5] - border[1] };
 };
 /** Текст закрытого Shadow DOM: скриптам страницы он недоступен, отладчику — да. */
 export const inside = async (hostId) => {

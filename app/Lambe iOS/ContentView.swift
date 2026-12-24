@@ -77,7 +77,7 @@ struct ContentView: View {
             if Model.isSupported {
                 if let loading {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(Self.ownName)
+                        title(Self.ownName, note: Self.ownNote)
                         if loading.checking {
                             HStack {
                                 ProgressView()
@@ -91,7 +91,7 @@ struct ContentView: View {
                     }
                     if !loading.checking { Button("Отменить загрузку", role: .cancel) { Self.downloader.cancel() } }
                 } else if Model.small.isInstalled {
-                    option(Self.ownName, isOn: chosen == Model.small.id) {
+                    option(Self.ownName, note: Self.ownNote, isOn: chosen == Model.small.id) {
                         try? Model.small.select()
                         showDownload()
                     }
@@ -106,7 +106,11 @@ struct ContentView: View {
                         }
                 } else {
                     Button { Self.downloader.start(.small) } label: {
-                        Label("Скачать \(Self.ownName), \(Self.gigabytes(Model.small.size)) ГБ", systemImage: "arrow.down.circle")
+                        Label {
+                            title("Скачать \(Self.ownName), \(Self.gigabytes(Model.small.size)) ГБ", note: Self.ownNote, color: .accentColor)
+                        } icon: {
+                            Image(systemName: "arrow.down.circle")
+                        }
                     }
                 }
             }
@@ -123,13 +127,17 @@ struct ContentView: View {
         }
     }
 
-    private func option(_ name: String, note: String? = nil, isOn: Bool, choose: @escaping () -> Void) -> some View {
+    private func title(_ name: String, note: String, color: Color = .primary) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).foregroundStyle(color)
+            Text(note).font(.footnote).foregroundStyle(Color.secondary)
+        }
+    }
+
+    private func option(_ name: String, note: String, isOn: Bool, choose: @escaping () -> Void) -> some View {
         Button(action: choose) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name).foregroundStyle(Color.primary)
-                    if let note { Text(note).font(.footnote).foregroundStyle(Color.secondary) }
-                }
+                title(name, note: note)
                 Spacer()
                 if isOn { Image(systemName: "checkmark").fontWeight(.semibold) }
             }
@@ -155,6 +163,7 @@ struct ContentView: View {
     private static let intelligentName = "Foundation Models"
     private static let basicName = "Обычная модель Apple"
     private static let ownName = "TranslateGemma 4B"
+    private static let ownNote = "Бесплатная модель Google"
 
     private static func gigabytes(_ bytes: Int64) -> String {
         (Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))

@@ -8,4 +8,5 @@ design/icon-modes.png
 design/names.png
 store/*.zip
 .worktrees/
+.claude/worktrees/
 store/account.json

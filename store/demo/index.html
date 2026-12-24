@@ -4,58 +4,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earthrise</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: 720px 1fr; font: 21px/1.55 Charter, Georgia, serif; color: #1d2530; background: #fff; }
-  article { padding: 64px 56px 0 72px; }
-  h1 { text-wrap: balance; margin: 0 0 22px; font-size: 46px; line-height: 1.12; letter-spacing: -.01em; }
-  p { margin: 0 0 20px; }
-  a { color: #1a5fb4; }
-  svg { width: 100%; height: 100%; display: block; background: #05070c; }
+  :root { --ink: #1d2530; --quiet: #66707c; --line: #dfe3e8; --link: #1a5fb4; --paper: #fff; }
+  * { box-sizing: border-box; }
+  /* На снимках полоса прокрутки лишняя. */
+  html { scrollbar-width: none; }
+  body { margin: 0; font: 20px/1.55 Charter, Georgia, serif; color: var(--ink); background: var(--paper); }
+  nav { display: flex; gap: 32px; padding: 18px 72px; border-bottom: 1px solid var(--line); font: 500 16px/24px -apple-system, sans-serif; }
+  nav b { margin-right: auto; }
+  main { display: grid; grid-template-columns: 640px 1fr; gap: 88px; padding: 44px 72px; }
+  h1 { margin: 0 0 12px; font-size: 44px; line-height: 1.12; letter-spacing: -.01em; text-wrap: balance; }
+  h2 { margin: 28px 0 10px; font-size: 26px; line-height: 1.25; }
+  p { margin: 0 0 18px; }
+  a { color: var(--link); }
+  nav a { color: var(--quiet); text-decoration: none; }
+  .by { margin-bottom: 22px; color: var(--quiet); font: 16px/24px -apple-system, sans-serif; }
+  aside { font: 16px/1.5 -apple-system, sans-serif; }
+  aside h2 { margin: 6px 0 12px; font-size: 18px; }
+  aside ul { margin: 0 0 32px; padding: 0; list-style: none; }
+  aside li { padding: 11px 0; border-top: 1px solid var(--line); }
   @media (max-width: 800px) {
-    body { height: 100vh; display: flex; flex-direction: column; font-size: 18px; }
-    svg { flex: 1; min-height: 0; }
-    article { padding: 26px 32px 8px; }
-    h1 { font-size: 31px; margin-bottom: 14px; }
+    body { font-size: 18px; }
+    nav { gap: 20px; padding: 10px 24px; font-size: 15px; }
+    nav a:nth-of-type(n+3) { display: none; }
+    main { display: block; padding: 20px 24px; }
+    h1 { font-size: 31px; }
+    h2 { margin-top: 22px; font-size: 22px; }
     p { margin-bottom: 14px; }
+    .by { display: none; }
   }
-  @media (max-width: 500px) { article { padding: 22px 24px 8px; } }
-  /* Safari на iPhone рисует страницу и под своей нижней панелью. */
-  @media (pointer: coarse) { body { height: calc(100vh + 60px); } }
   @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; }
-    body { color: #e6e8ec; background: #17181c; }
-    a { color: #7fb4f0; }
+    :root { color-scheme: dark; --ink: #e6e8ec; --quiet: #9aa3ae; --line: #33363d; --link: #7fb4f0; --paper: #17181c; }
   }
 </style>
 <body>
+<nav><b>Earthrise</b><a href="#stories">Stories</a><a href="#missions">Missions</a><a href="#archive">Archive</a></nav>
+<main>
 <article>
 <h1>The Earth, seen from the Moon</h1>
+<p class="by">December 24, 1968</p>
 <p>On Christmas Eve 1968, three astronauts were <a href="#mission">circling the Moon</a>. They had come to photograph craters and look for future landing sites.</p>
 <p id="camera">Then the Earth rose above the horizon. William Anders grabbed a <strong>Hasselblad</strong> camera, loaded it with colour film and pressed the shutter.</p>
 <p>He took <em>one of the most famous photographs</em> of the twentieth century.</p>
+<h2>Nobody had planned it</h2>
+<p>The flight plan listed craters, seas and mountains, but <a href="#plan">not a single photograph</a> of the Earth. The crew noticed it by chance, when the spacecraft turned.</p>
+<p>Black and white film was already in the camera. While Anders was asking for a colour roll, the Earth kept rising.</p>
+<h2>What came next</h2>
+<p>Seven months later, two people <a href="#landing">walked on the Moon</a> for the first time.</p>
 </article>
-<svg viewBox="0 0 560 800" preserveAspectRatio="xMidYMid slice" role="img">
-  <defs>
-    <radialGradient id="sea" cx=".42" cy=".3" r=".75"><stop offset="0" stop-color="#8cc8f2"/><stop offset=".45" stop-color="#2d74c4"/><stop offset="1" stop-color="#0c2a5e"/></radialGradient>
-    <linearGradient id="night" x1=".35" y1=".2" x2=".62" y2=".95"><stop offset=".45" stop-color="#05070c" stop-opacity="0"/><stop offset=".72" stop-color="#05070c" stop-opacity=".96"/></linearGradient>
-    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9b2a6"/><stop offset="1" stop-color="#4f4b46"/></linearGradient>
-    <clipPath id="disc"><circle cx="280" cy="372" r="74"/></clipPath>
-    <filter id="soft"><feGaussianBlur stdDeviation="2.2"/></filter>
-  </defs>
-  <g transform="translate(-140 0)"><g clip-path="url(#disc)">
-    <circle cx="280" cy="372" r="74" fill="url(#sea)"/>
-    <g fill="none" stroke="#fff" stroke-linecap="round" filter="url(#soft)" opacity=".9">
-      <path d="M205 340q40-26 82-8t70-14" stroke-width="9"/><path d="M212 372q30 14 62-2t84 6" stroke-width="7"/><path d="M226 316q30-14 66-6" stroke-width="6"/><path d="M216 398q46 10 90-8" stroke-width="8"/>
-    </g>
-    <path d="M246 330q22-10 34 6t-6 30-30-4-10-26zM292 352q18-6 26 10t-12 20-22-14z" fill="#8a7a4c" opacity=".65" filter="url(#soft)"/>
-    <circle cx="280" cy="372" r="75" fill="url(#night)"/>
-  </g></g>
-  <path d="M0 486q90-22 190-14t190-6 180 12v322H0z" fill="url(#ground)"/>
-  <g fill="#3f3b37" opacity=".45">
-    <ellipse cx="110" cy="522" rx="46" ry="9"/><ellipse cx="330" cy="506" rx="30" ry="5"/><ellipse cx="452" cy="548" rx="62" ry="13"/><ellipse cx="236" cy="592" rx="78" ry="18"/><ellipse cx="60" cy="650" rx="70" ry="20"/><ellipse cx="420" cy="676" rx="96" ry="28"/><ellipse cx="190" cy="752" rx="84" ry="24"/>
-  </g>
-  <g fill="none" stroke="#d6cfc2" stroke-width="2.5" opacity=".55">
-    <path d="M64 524a46 9 0 0 0 92 0M390 551a62 13 0 0 0 124 0M158 596a78 18 0 0 0 156 0M324 682a96 28 0 0 0 192 0"/>
-  </g>
-</svg>
+<aside>
+<h2>Read next</h2>
+<ul>
+<li><a href="#a">How astronauts learned to take pictures</a></li>
+<li><a href="#b">Why the Moon always shows us one side</a></li>
+<li><a href="#c">What was left behind on the Moon</a></li>
+</ul>
+<h2>The mission in numbers</h2>
+<ul>
+<li>Six days in space</li>
+<li>Ten orbits around the Moon</li>
+<li>Three crew members</li>
+</ul>
+</aside>
+</main>
 </body>
 </html>

@@ -2,11 +2,12 @@ import Foundation
 import FoundationModels
 import Translation
 
-/// Переводит системной моделью Apple. Своя модель на iOS в память расширения не помещается,
-/// а системная работает в отдельном процессе. Сообщения те же, что у Translator на Mac.
+/// Переводит системной моделью Apple, пока в приложении не выбрана TranslateGemma. Скачивать для неё ничего не нужно,
+/// и память расширения она не занимает. Сообщения те же, что у Translator.
 nonisolated enum AppleTranslator {
-    /// Модель Apple Intelligence, а где её нет — обычная: выбирает система.
-    static let strategy = TranslationSession.Strategy.highFidelity
+    /// highFidelity — Foundation Models, а без Apple Intelligence система берёт обычную модель.
+    /// lowLatency — всегда обычная: она быстрее в несколько раз, но ошибается чаще TranslateGemma.
+    static var strategy: TranslationSession.Strategy { Model.prefersBasic ? .lowLatency : .highFidelity }
 
     enum Failure: Error { case notInstalled, unsupported }
 
@@ -18,7 +19,8 @@ nonisolated enum AppleTranslator {
                 let code = Language.detect(text)?.code ?? ""
                 // О нескачанном языке говорим сразу, до первой фразы.
                 if !code.isEmpty, code != Language.target { try await check(code) }
-                return ["lang": code, "model": "apple"]
+                // По имени модели расширение отличает свежие переводы от сделанных другой моделью.
+                return ["lang": code, "model": usesIntelligence ? "apple" : "apple-basic"]
             case "translate":
                 let page = message["lang"] as? String ?? "en"
                 return ["text": try await translate(text, page: page, retry: message["retry"] as? Bool ?? false)]
@@ -44,10 +46,10 @@ nonisolated enum AppleTranslator {
         #endif
     }
 
-    /// Переводит ли Apple Intelligence. Прямо система модель не называет, поэтому судим по документации:
-    /// highFidelity берёт Apple Intelligence, а без неё — обычную модель. Статусу скачанных языков верить нельзя:
+    /// Переводят ли Foundation Models. Прямо система модель не называет, поэтому судим по документации:
+    /// highFidelity берёт модель Apple Intelligence, а без него — обычную модель. Статусу скачанных языков верить нельзя:
     /// на iPhone обычная модель переводила и с языком, который числился нескачанным.
-    static var usesIntelligence: Bool { SystemLanguageModel.default.isAvailable }
+    static var usesIntelligence: Bool { !Model.prefersBasic && SystemLanguageModel.default.isAvailable }
 
     private static func check(_ code: String) async throws {
         switch await status(code) {
@@ -83,28 +85,30 @@ nonisolated enum AppleTranslator {
             #if targetEnvironment(simulator)
             // Переводчик Apple в симуляторе не работает. Подмена показывает, что страница обрабатывается.
             try await Task.sleep(for: .milliseconds(150))
-            return Self.imitate(text)
+            return AppleTranslator.imitate(text)
             #else
-            let session = sessions[source] ?? TranslationSession(
+            let strategy = strategy
+            let key = "\(source) \(strategy)"
+            let session = sessions[key] ?? TranslationSession(
                 installedSource: .init(identifier: source), target: .init(identifier: Language.target), preferredStrategy: strategy)
-            sessions[source] = session
+            sessions[key] = session
             do {
                 return try await session.translate(text).targetText
             } catch {
                 // Язык могли удалить, пока сессия жила: следующая попытка начнёт заново.
-                sessions[source] = nil
+                sessions[key] = nil
                 throw error
             }
             #endif
         }
-
-        #if targetEnvironment(simulator)
-        private static func imitate(_ text: String) -> String {
-            text.replacing(#/<\/?t\d+>|[A-Za-z]+/#) { match in
-                match.output.first == "<" ? String(match.output)
-                    : String(match.output).applyingTransform(.latinToCyrillic, reverse: false) ?? String(match.output)
-            }
-        }
-        #endif
     }
+
+    #if targetEnvironment(simulator)
+    static func imitate(_ text: String) -> String {
+        text.replacing(#/<\/?t\d+>|[A-Za-z]+/#) { match in
+            match.output.first == "<" ? String(match.output)
+                : String(match.output).applyingTransform(.latinToCyrillic, reverse: false) ?? String(match.output)
+        }
+    }
+    #endif
 }

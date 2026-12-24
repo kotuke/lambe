@@ -9,6 +9,8 @@ if let mode = ProcessInfo.processInfo.environment["FAKE"] {
         try await Task.sleep(for: .seconds(delay))
         // Так модель отвечает на фрагмент, на котором зациклилась.
         if mode == "stuck", text.contains("Save changes") { throw Engine.Failure.tooLong }
+        // Так модель отвечает на абзац, который не поместился в контекст: по предложению она переводит.
+        if mode == "long", text.count > 140 { throw Engine.Failure.tooLong }
         // Так модель пишет справку вместо перевода названия, а на повторную просьбу добавляет пояснение.
         if mode == "wordy", text.contains("Save changes") {
             return head.contains("short heading") ? fake(text, mode: mode) + " (пояснение)" : "«Сохранить изменения» — надпись на кнопке, которая записывает правки в файл"
@@ -182,6 +184,7 @@ Task { @MainActor in
     await check("сноски на месте", t + "return ru(T('refs')) && document.querySelectorAll('#refs sup a').length === 2 && T('refs').includes('[1]')")
     await check("перенос строки сохранён", t + "return ru(T('br')) && document.querySelectorAll('#br br').length === 1")
     await check("меню переведено", t + "return ru(T('nav')) && document.querySelectorAll('#nav a').length === 3")
+    await check("длинный абзац переведён целиком", t + "return ru(T('long')) && document.querySelectorAll('#long a').length === 1 && document.querySelectorAll('#long em').length === 1 && T('long').split('.').length === 4")
     if ProcessInfo.processInfo.environment["FAKE"] == "stuck" {
         await check("неудачный фрагмент остался как был", t + "return T('btn') === 'Save changes'")
     } else {

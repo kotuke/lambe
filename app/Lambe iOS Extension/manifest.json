@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Lambe",
+  "name": "Ламбе",
   "description": "Переводит страницы на русский переводчиком Apple. Текст не покидает это устройство.",
   "version": "0.4.6",
   "icons": {

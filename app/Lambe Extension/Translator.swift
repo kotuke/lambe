@@ -1,7 +1,8 @@
 import Foundation
+import NaturalLanguage
 
 /// Составляет запросы к модели и разбирает ответы. Общий для расширения Safari и проверочного стенда.
-enum Translator {
+nonisolated enum Translator {
     static let target = Language.target
     /// Стенд подменяет модель, чтобы проверять страницу отдельно от качества перевода.
     nonisolated(unsafe) static var generate: @Sendable (_ head: String, _ text: String, _ urgent: Bool) async throws -> String = {
@@ -60,6 +61,9 @@ enum Translator {
     private static func translate(_ text: String, pageLanguage: String, title: String, numbered: Bool) async -> [String: Any] {
         let source = Language.source(of: text, page: pageLanguage)
         if source == target { return ["text": text] }
+        if text.count > pieceLength, let parts = halves(of: text) {
+            return await translate(parts, pageLanguage: pageLanguage, title: title, numbered: numbered)
+        }
 
         let input = numbered ? Language.numberTags(text) : text
         do {
@@ -74,11 +78,44 @@ enum Translator {
             let result = matchEnding(withoutExtras(answer, for: input), to: input)
             return ["text": numbered ? Language.restoreTags(result) : result]
         } catch Engine.Failure.tooLong {
+            // Абзац не поместился или модель зациклилась: по частям обычно получается.
             // Оборванный перевод хуже оригинала.
-            return ["text": text]
+            guard let parts = halves(of: text) else { return ["text": text] }
+            return await translate(parts, pageLanguage: pageLanguage, title: title, numbered: numbered)
         } catch {
             return failure(error)
         }
+    }
+
+    #if os(iOS)
+    /// Памяти расширения хватает на четыре таких куска сразу, а длинный абзац занял бы её один и задержал остальные.
+    private static let pieceLength = 360
+    #else
+    private static let pieceLength = Int.max
+    #endif
+
+    private static func translate(_ parts: (String, String), pageLanguage: String, title: String, numbered: Bool) async -> [String: Any] {
+        async let first = translate(parts.0, pageLanguage: pageLanguage, title: title, numbered: numbered)
+        async let second = translate(parts.1, pageLanguage: pageLanguage, title: title, numbered: numbered)
+        let replies = await [first, second]
+        let texts = replies.compactMap { $0["text"] as? String }
+        return texts.count == 2 ? ["text": texts.joined(separator: " ")] : replies.first { $0["text"] == nil } ?? [:]
+    }
+
+    /// Делит текст между предложениями ближе к середине. Метки не разрывает: каждая пара остаётся в своей части.
+    static func halves(of text: String) -> (String, String)? {
+        let sentences = NLTokenizer(unit: .sentence)
+        sentences.string = text
+        let middle = text.count / 2
+        let cut = sentences.tokens(for: text.startIndex..<text.endIndex).dropFirst().map(\.lowerBound)
+            .filter { cut in
+                let before = text[..<cut]
+                return before.matches(of: #/<t\d+>/#).count == before.matches(of: #/<\/t\d+>/#).count && !before.contains(#/<\/?t?\d*$/#)
+            }
+            .min { abs(text.distance(from: text.startIndex, to: $0) - middle) < abs(text.distance(from: text.startIndex, to: $1) - middle) }
+        guard let cut else { return nil }
+        let parts = [text[..<cut], text[cut...]].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return parts.contains("") ? nil : (parts[0], parts[1])
     }
 
     private static let marks = #/<\/?t\d+>|\[\/?\d+\]/#

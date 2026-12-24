@@ -4,7 +4,7 @@ import llama
 
 /// Держит модель в памяти процесса расширения и ведёт несколько запросов одним пакетом.
 /// Отдельный сервер не нужен: модель загружается при первом запросе и выгружается после простоя.
-final class Engine: @unchecked Sendable {
+nonisolated final class Engine: @unchecked Sendable {
     static let shared = Engine()
 
     enum Failure: Error { case missing, broken, tooLong }
@@ -39,10 +39,30 @@ final class Engine: @unchecked Sendable {
         var used: Date
     }
 
+    #if os(iOS)
+    // Расширению Safari на iPhone система даёт около 179 МБ. Словарь модели занимает 85, остальное — эти буферы.
+    // Веса в счёт не идут: они читаются с диска.
+    private static let headCount = 1
+    // Несколько абзацев за один проход: на iPhone 17 Pro Max это вдвое быстрее, а память почти не растёт.
+    private static let slotCount = 4
+    private static let contextSize = 1024
+    private static let batchSize = 512
+    private static let microBatchSize = 32
+    private static let spare = 32
+    /// Во сколько раз перевод может быть длиннее оригинала, в токенах. Чем меньше запас, тем больше абзацев
+    /// помещается сразу, а не поместившийся перевод повторяется по частям.
+    private static let growth = 2
+    private static let shortest = 96
+    #else
     private static let headCount = 3
     private static let slotCount = 6
     private static let contextSize = 8192
     private static let batchSize = 1024
+    private static let microBatchSize = 1024
+    private static let spare = 512
+    private static let growth = 4
+    private static let shortest = 160
+    #endif
     /// Страница переводится целиком, поэтому после неё модель обычно уже не нужна, а загружается она быстро.
     private static let idleTimeout: TimeInterval = 30
 
@@ -123,17 +143,29 @@ final class Engine: @unchecked Sendable {
 
     private func load(_ chosen: Model?) throws {
         guard let chosen else { throw Failure.missing }
-        model = llama_model_load_from_file(chosen.url.path, llama_model_default_params())
+        var options = llama_model_default_params()
+        #if os(iOS)
+        // Переупакованные веса легли бы в память процесса.
+        options.use_extra_bufts = false
+        options.load_mode = LLAMA_LOAD_MODE_MMAP
+        #endif
+        model = llama_model_load_from_file(chosen.url.path, options)
         guard let model else { throw Failure.broken }
         loaded = chosen.id
 
         var params = llama_context_default_params()
         params.n_ctx = UInt32(Self.contextSize)
         params.n_batch = UInt32(Self.batchSize)
-        params.n_ubatch = UInt32(Self.batchSize)
+        params.n_ubatch = UInt32(Self.microBatchSize)
         params.n_seq_max = UInt32(Self.headCount + Self.slotCount)
         // Общий буфер позволяет фразам пользоваться одним посчитанным началом.
         params.kv_unified = true
+        #if os(iOS)
+        // Сжатая память контекста вдвое меньше обычной сжатой, а на переводе это почти не сказывается.
+        params.type_k = GGML_TYPE_Q4_0
+        params.type_v = GGML_TYPE_Q4_0
+        params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED
+        #endif
         context = llama_init_from_model(model, params)
         guard let context else { throw Failure.broken }
         batch = llama_batch_ext_init(context)
@@ -167,11 +199,14 @@ final class Engine: @unchecked Sendable {
         while slots.count < Self.slotCount {
             guard let job = condition.withLock({ queue.first }) else { return }
             let tokens = tokenize(job.head + job.text)
-            let own = tokens.count - tokenize(job.head).count
+            let head = tokenize(job.head).count
+            let own = tokens.count - head
             // Русский текст длиннее исходного, но предел не даёт модели зациклиться.
-            let limit = max(160, own * 4)
-            let used = heads.reduce(0) { $0 + $1.tokens.count } + slots.reduce(0) { $0 + $1.reserved }
-            if used + tokens.count + limit > Self.contextSize - 512 {
+            let limit = max(Self.shortest, own * Self.growth)
+            // Начало запроса хранится один раз, а для нового освободится место самого старого.
+            let kept = heads.filter { $0.text != job.head }.sorted { $0.used > $1.used }.prefix(Self.headCount - 1)
+            let used = head + kept.reduce(0) { $0 + $1.tokens.count } + slots.reduce(0) { $0 + $1.reserved }
+            if used + own + limit > Self.contextSize - Self.spare {
                 if !slots.isEmpty { return }
                 condition.withLock { queue.removeAll { $0.id == job.id } }
                 job.done.resume(throwing: Failure.tooLong)

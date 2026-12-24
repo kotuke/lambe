@@ -17,7 +17,7 @@
       "children": [
         { "path": "AppDelegate.swift", "target-membership": [ "Lambe/compile-sources" ] },
         { "path": "ChromeSetup.swift", "target-membership": [ "Lambe/compile-sources" ] },
-        { "path": "Downloader.swift", "target-membership": [ "Lambe/compile-sources" ] },
+        { "path": "<PROJECT>/Shared/Downloader.swift", "name": "Downloader.swift", "target-membership": [ "Lambe/compile-sources", "Lambe iOS/compile-sources" ] },
         { "path": "LoginLaunch.swift", "target-membership": [ "Lambe/compile-sources" ] },
         { "path": "StatusMenu.swift", "target-membership": [ "Lambe/compile-sources" ] },
         { "path": "ViewController.swift", "target-membership": [ "Lambe/compile-sources" ] },
@@ -54,7 +54,7 @@
               ],
             },
             { "path": "Icon.png", "target-membership": [ "Lambe/resources" ] },
-            { "path": "Licenses.txt", "target-membership": [ "Lambe/resources" ] },
+            { "path": "Licenses.txt", "target-membership": [ "Lambe/resources", "Lambe iOS/resources" ] },
             { "path": "Style.css", "target-membership": [ "Lambe/resources" ] },
             { "path": "Script.js", "target-membership": [ "Lambe/resources" ] },
           ],
@@ -81,10 +81,10 @@
           ],
         },
         { "path": "SafariWebExtensionHandler.swift", "target-membership": [ "Lambe Extension/compile-sources" ] },
-        { "path": "<PROJECT>/Shared/Model.swift", "name": "Model.swift", "target-membership": [ "Lambe/compile-sources", "Lambe Extension/compile-sources", "lambe-host/compile-sources" ] },
+        { "path": "<PROJECT>/Shared/Model.swift", "name": "Model.swift", "target-membership": [ "Lambe/compile-sources", "Lambe Extension/compile-sources", "lambe-host/compile-sources", "Lambe iOS/compile-sources", "Lambe iOS Extension/compile-sources" ] },
         { "path": "<PROJECT>/Shared/Language.swift", "name": "Language.swift", "target-membership": [ "Lambe Extension/compile-sources", "lambe-host/compile-sources", "Lambe iOS/compile-sources", "Lambe iOS Extension/compile-sources" ] },
-        { "path": "Engine.swift", "target-membership": [ "Lambe Extension/compile-sources", "lambe-host/compile-sources" ] },
-        { "path": "Translator.swift", "target-membership": [ "Lambe Extension/compile-sources", "lambe-host/compile-sources" ] },
+        { "path": "Engine.swift", "target-membership": [ "Lambe Extension/compile-sources", "lambe-host/compile-sources", "Lambe iOS/compile-sources", "Lambe iOS Extension/compile-sources" ] },
+        { "path": "Translator.swift", "target-membership": [ "Lambe Extension/compile-sources", "lambe-host/compile-sources", "Lambe iOS/compile-sources", "Lambe iOS Extension/compile-sources" ] },
         { "path": "Info.plist" },
       ],
     }, {
@@ -100,6 +100,7 @@
       "children": [
         { "path": "LambeApp.swift", "target-membership": [ "Lambe iOS/compile-sources" ] },
         { "path": "ContentView.swift", "target-membership": [ "Lambe iOS/compile-sources" ] },
+        { "path": "Lambe.entitlements" },
       ],
     }, {
       "kind": "group",
@@ -108,6 +109,7 @@
         { "path": "manifest.json", "target-membership": [ "Lambe iOS Extension/resources" ] },
         { "path": "SafariWebExtensionHandler.swift", "target-membership": [ "Lambe iOS Extension/compile-sources" ] },
         { "path": "AppleTranslator.swift", "target-membership": [ "Lambe iOS/compile-sources", "Lambe iOS Extension/compile-sources" ] },
+        { "path": "SimulatorEngine.swift", "target-membership": [ "Lambe iOS/compile-sources", "Lambe iOS Extension/compile-sources" ] },
         { "path": "Info.plist" },
       ],
     }, {
@@ -116,6 +118,7 @@
       "children": [
         { "path": "<PROJECT>/../vendor/Sparkle.framework", "name": "Sparkle.framework", "target-membership": [ "Lambe/frameworks", { "build-phase": "Lambe/copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" } ] },
         { "path": "<PROJECT>/../vendor/llama.xcframework", "name": "llama.xcframework", "target-membership": [ "Lambe Extension/frameworks", "lambe-host/frameworks", { "build-phase": "Lambe/copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PROJECT>/../vendor/llama.xcframework/ios-arm64/llama.framework", "name": "llama.framework", "target-membership": [ "Lambe iOS/frameworks", "Lambe iOS Extension/frameworks", { "build-phase": "Lambe iOS/copy/Embed Frameworks", "code-sign-on-copy": true, "header-preservation": "remove-on-copy" } ] },
       ],
     }, {
       "kind": "group",
@@ -290,6 +293,11 @@
         "resources",
         {
           "kind": "copy",
+          "name": "Embed Frameworks",
+          "bundle-base-path": "frameworks-directory",
+        },
+        {
+          "kind": "copy",
           "name": "Embed Foundation Extensions",
           "bundle-base-path": "plugins-directory",
         },
@@ -297,6 +305,13 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "INFOPLIST_KEY_CFBundleLocalizations": "ru",
+        "CODE_SIGN_ENTITLEMENTS": "Lambe iOS/Lambe.entitlements",
+        "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]": "Engine.swift llama.framework",
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": "$(PROJECT_DIR)/../vendor/llama.xcframework/ios-arm64",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+        ],
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
@@ -306,7 +321,7 @@
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "$(MARKETING_VERSION)",
         "GENERATE_INFOPLIST_FILE": "YES",
-        "INFOPLIST_KEY_CFBundleDisplayName": "Lambe",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Ламбе",
         "IPHONEOS_DEPLOYMENT_TARGET": "26.4",
         "MARKETING_VERSION": "0.4.6",
         "PRODUCT_NAME": "$(TARGET_NAME)",
@@ -330,13 +345,20 @@
         "resources",
       ],
       "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "Lambe iOS/Lambe.entitlements",
+        "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]": "Engine.swift llama.framework",
+        "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": "$(PROJECT_DIR)/../vendor/llama.xcframework/ios-arm64",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../../Frameworks",
+        ],
         "INFOPLIST_FILE": "Lambe iOS Extension/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.kotuke.lambe.Extension",
         "SKIP_INSTALL": "YES",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "$(MARKETING_VERSION)",
         "GENERATE_INFOPLIST_FILE": "YES",
-        "INFOPLIST_KEY_CFBundleDisplayName": "Lambe",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Ламбе",
         "IPHONEOS_DEPLOYMENT_TARGET": "26.4",
         "MARKETING_VERSION": "0.4.6",
         "PRODUCT_NAME": "$(TARGET_NAME)",

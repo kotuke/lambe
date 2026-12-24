@@ -28,7 +28,8 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 modelSection
-                languageSection
+                // Языки скачивает только обычная модель, Apple Intelligence знает их сразу.
+                if !AppleTranslator.usesIntelligence { languageSection }
                 safariSection
                 trialSection
             }
@@ -73,7 +74,6 @@ struct ContentView: View {
 
     private var languageSection: some View {
         Section {
-            // С Apple Intelligence готовы сразу все языки: длинный список прячем.
             DisclosureGroup("Готово языков: \(languages.count(where: \.installed))") {
                 ForEach(languages.filter(\.installed)) { Text($0.name) }
             }

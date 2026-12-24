@@ -1,3 +1,4 @@
+import FoundationModels
 import SafariServices
 import SwiftUI
 import Translation
@@ -5,7 +6,9 @@ import Translation
 struct ContentView: View {
     private struct PageLanguage: Identifiable {
         let id: String
-        let installed: Bool
+        /// nil — язык не скачан.
+        let engine: AppleTranslator.Engine?
+        var installed: Bool { engine != nil }
         var name: String {
             let name = Locale(identifier: "ru").localizedString(forIdentifier: id) ?? id
             return name.prefix(1).uppercased() + name.dropFirst()
@@ -15,7 +18,8 @@ struct ContentView: View {
     private static let extensionID = "com.kotuke.lambe.Extension"
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var languages: [PageLanguage] = []
+    /// nil — ещё не проверяли.
+    @State private var checked: [PageLanguage]?
     @State private var download: TranslationSession.Configuration?
     @State private var problem: String?
     @State private var enabled: Bool?
@@ -23,9 +27,12 @@ struct ContentView: View {
     @State private var result = ""
     @State private var translating = false
 
+    private var languages: [PageLanguage] { checked ?? [] }
+
     var body: some View {
         NavigationStack {
             Form {
+                modelSection
                 languageSection
                 safariSection
                 trialSection
@@ -47,23 +54,61 @@ struct ContentView: View {
         }
     }
 
+    private var modelSection: some View {
+        let ready = languages.filter(\.installed)
+        let better = ready.filter { $0.engine == .intelligence }
+        return Section {
+            if checked == nil {
+                Text("Проверяю…").foregroundStyle(.secondary)
+            } else if better.isEmpty {
+                Label(ready.isEmpty ? "Не готова" : "Обычная", systemImage: ready.isEmpty ? "circle.dashed" : "exclamationmark.triangle.fill")
+            } else {
+                Label("Apple Intelligence", systemImage: "checkmark.circle.fill")
+                if better.count < ready.count {
+                    LabeledContent("Обычная", value: ready.filter { $0.engine == .standard }.map(\.name).formatted(.list(type: .and).locale(Locale(identifier: "ru"))))
+                }
+            }
+        } header: {
+            Text("Модель перевода")
+        } footer: {
+            Text(checked == nil ? "" : better.isEmpty ? advice : "Переводит на этом устройстве, текст страниц никуда не отправляется.")
+        }
+    }
+
+    /// Почему переводит обычная модель и что с этим сделать.
+    private var advice: String {
+        switch SystemLanguageModel.default.availability {
+        case .unavailable(.modelNotReady):
+            "Apple Intelligence ещё скачивается. Когда загрузка закончится, Lambe перейдёт на неё сама."
+        case .unavailable(.appleIntelligenceNotEnabled):
+            "Для Apple Intelligence включите её в настройках iPhone или iPad. Пока переводит обычная модель, для неё нужны скачанные языки."
+        case .unavailable(.deviceNotEligible):
+            "Это устройство не поддерживает Apple Intelligence. Переводит обычная модель, для неё нужны скачанные языки."
+        default:
+            "Для обычной модели нужны скачанные языки."
+        }
+    }
+
     private var languageSection: some View {
         Section {
-            ForEach(languages.filter(\.installed)) { language in
-                Label(language.name, systemImage: "checkmark.circle.fill")
+            // С Apple Intelligence готовы сразу все языки: длинный список прячем.
+            DisclosureGroup("Готово языков: \(languages.count(where: \.installed))") {
+                ForEach(languages.filter(\.installed)) { Text($0.name) }
             }
-            Menu {
-                ForEach(languages.filter { !$0.installed }) { language in
-                    Button(language.name) { start(language.id) }
+            if languages.contains(where: { !$0.installed }) {
+                Menu {
+                    ForEach(languages.filter { !$0.installed }) { language in
+                        Button(language.name) { start(language.id) }
+                    }
+                } label: {
+                    Label("Скачать язык", systemImage: "arrow.down.circle")
                 }
-            } label: {
-                Label("Скачать язык", systemImage: "arrow.down.circle")
+                .disabled(download != nil)
             }
-            .disabled(download != nil || languages.allSatisfy(\.installed))
         } header: {
             Text("Языки страниц")
         } footer: {
-            Text(problem ?? "Переводит модель Apple на этом устройстве, текст страниц никуда не отправляется.")
+            if let problem { Text(problem) }
         }
     }
 
@@ -116,12 +161,12 @@ struct ContentView: View {
         var found: [PageLanguage] = []
         for code in codes {
             switch await AppleTranslator.status(code) {
-            case .installed: found.append(.init(id: code, installed: true))
-            case .supported: found.append(.init(id: code, installed: false))
+            case .installed: found.append(.init(id: code, engine: await AppleTranslator.engine(for: code)))
+            case .supported: found.append(.init(id: code, engine: nil))
             default: break
             }
         }
-        languages = found.sorted { $0.name < $1.name }
+        checked = found.sorted { $0.name < $1.name }
         enabled = try? await SFSafariExtensionManager.stateOfExtension(withIdentifier: Self.extensionID).isEnabled
     }
 
@@ -130,9 +175,11 @@ struct ContentView: View {
         Task {
             let start = ContinuousClock.now
             do {
-                let text = try await AppleTranslator.translate(sample, page: Language.detect(sample)?.code ?? "en")
+                let code = Language.detect(sample)?.code ?? "en"
+                let text = try await AppleTranslator.translate(sample, page: code)
                 let seconds = (ContinuousClock.now - start) / .seconds(1)
-                result = "\(text)\n\(seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))) с"
+                let engine = await AppleTranslator.engine(for: code) == .intelligence ? "Apple Intelligence" : "обычная модель"
+                result = "\(text)\n\(engine), \(seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))) с"
             } catch AppleTranslator.Failure.notInstalled {
                 result = "Сначала скачайте язык этого текста."
             } catch AppleTranslator.Failure.unsupported {

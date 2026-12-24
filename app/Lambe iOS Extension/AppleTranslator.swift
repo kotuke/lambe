@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 import Translation
 
 /// Переводит системной моделью Apple. Своя модель на iOS в память расширения не помещается,
@@ -40,6 +41,23 @@ nonisolated enum AppleTranslator {
         #else
         await LanguageAvailability(preferredStrategy: strategy)
             .status(from: .init(identifier: code), to: .init(identifier: Language.target))
+        #endif
+    }
+
+    enum Engine { case intelligence, standard }
+
+    /// Какой из моделей Apple переведёт язык. Прямо система этого не говорит, поэтому судим по скачанному.
+    /// nil — язык ещё не готов.
+    static func engine(for code: String) async -> Engine? {
+        guard await status(code) == .installed else { return nil }
+        #if targetEnvironment(simulator)
+        return .standard
+        #else
+        let standard = await LanguageAvailability(preferredStrategy: .lowLatency)
+            .status(from: .init(identifier: code), to: .init(identifier: Language.target))
+        // Обычная модель языка не скачана, а он готов: значит, переводит Apple Intelligence.
+        // Если скачана, решает Apple Intelligence: без неё система берёт обычную.
+        return standard != .installed || SystemLanguageModel.default.isAvailable ? .intelligence : .standard
         #endif
     }
 

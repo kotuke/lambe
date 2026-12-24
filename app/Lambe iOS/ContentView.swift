@@ -28,6 +28,7 @@ struct ContentView: View {
     @State private var result = ""
     @State private var translating = false
     @State private var chosen = Model.current?.id
+    @State private var intelligent = AppleTranslator.usesIntelligence
     @State private var loading: (received: Int64, checking: Bool)?
     @State private var failure: String?
     @State private var deleting = false
@@ -37,18 +38,23 @@ struct ContentView: View {
             Form {
                 modelSection
                 // Языки скачивает только обычная модель, Foundation Models знают их сразу.
-                if chosen == nil, !AppleTranslator.usesIntelligence { languageSection }
+                if chosen == nil, !intelligent { languageSection }
                 safariSection
                 trialSection
             }
-            .navigationTitle("Lambe")
+            .navigationTitle("Ламбе")
         }
         .tint(Color(red: 0.12, green: 0.48, blue: 0.42))
         .onAppear {
             Self.downloader.onChange = showDownload
             Self.downloader.restore()
         }
-        .task(id: scenePhase) { if scenePhase == .active { await refresh() } }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            // Apple Intelligence могли включить или выключить в настройках.
+            showDownload()
+            await refresh()
+        }
         // Скачать язык можно только отсюда: расширению система не даёт показать запрос.
         .translationTask(download) { session in
             do {
@@ -64,10 +70,10 @@ struct ContentView: View {
 
     private var modelSection: some View {
         Section {
-            option(systemName, isOn: chosen == nil) {
-                Model.selectSystem()
-                showDownload()
+            if SystemLanguageModel.default.isAvailable {
+                option(Self.intelligentName, note: "Модель Apple Intelligence", isOn: chosen == nil && intelligent) { selectSystem(basic: false) }
             }
+            option(Self.basicName, note: "Та же, что в приложении «Перевод»", isOn: chosen == nil && !intelligent) { selectSystem(basic: true) }
             if Model.isSupported {
                 if let loading {
                     VStack(alignment: .leading, spacing: 8) {
@@ -117,10 +123,13 @@ struct ContentView: View {
         }
     }
 
-    private func option(_ name: String, isOn: Bool, choose: @escaping () -> Void) -> some View {
+    private func option(_ name: String, note: String? = nil, isOn: Bool, choose: @escaping () -> Void) -> some View {
         Button(action: choose) {
             HStack {
-                Text(name).foregroundStyle(Color.primary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).foregroundStyle(Color.primary)
+                    if let note { Text(note).font(.footnote).foregroundStyle(Color.secondary) }
+                }
                 Spacer()
                 if isOn { Image(systemName: "checkmark").fontWeight(.semibold) }
             }
@@ -133,20 +142,29 @@ struct ContentView: View {
         loading = downloader.isBusy ? (downloader.received, downloader.phase == .checking) : nil
         failure = downloader.failure?.text
         chosen = Model.current?.id
+        intelligent = AppleTranslator.usesIntelligence
     }
 
+    private func selectSystem(basic: Bool) {
+        Model.selectSystem(basic: basic)
+        showDownload()
+        // Готовность языков у моделей Apple разная.
+        Task { await refresh() }
+    }
+
+    private static let intelligentName = "Foundation Models"
+    private static let basicName = "Обычная модель Apple"
     private static let ownName = "TranslateGemma 4B"
 
     private static func gigabytes(_ bytes: Int64) -> String {
         (Double(bytes) / 1e9).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))
     }
 
-    private var modelName: String { chosen == nil ? systemName : Self.ownName }
-
-    private var systemName: String { AppleTranslator.usesIntelligence ? "Foundation Models" : "Обычная модель Apple" }
+    private var modelName: String { chosen != nil ? Self.ownName : intelligent ? Self.intelligentName : Self.basicName }
 
     private var modelNote: String {
         switch SystemLanguageModel.default.availability {
+        case .available where !intelligent: "Обычная модель самая быстрая, но ошибается чаще TranslateGemma. Ей нужны скачанные языки."
         case .available: "Для Foundation Models нужен включённый Apple Intelligence, скачивать языки не нужно."
         case .unavailable(.modelNotReady): "Для Foundation Models нужен Apple Intelligence, а он ещё скачивается. Пока переводит обычная модель, ей нужны скачанные языки."
         case .unavailable(.appleIntelligenceNotEnabled): "Для Foundation Models нужен включённый Apple Intelligence. Сейчас он выключен, поэтому переводит обычная модель, ей нужны скачанные языки."
@@ -190,9 +208,9 @@ struct ContentView: View {
             Text("Safari")
         } footer: {
             Text("""
-            Если настройки открылись на главной странице, перейдите в «Приложения → Safari → Расширения» (Apps → Safari → Extensions) и включите Lambe.
+            Если настройки открылись на главной странице, перейдите в «Приложения → Safari → Расширения» (Apps → Safari → Extensions) и включите Ламбе.
 
-            Затем откройте страницу в Safari, нажмите кнопку меню у адреса и выберите Lambe. Повторное нажатие вернёт оригинал.
+            Затем откройте страницу в Safari, нажмите кнопку меню у адреса и выберите Ламбе. Повторное нажатие вернёт оригинал.
             """)
         }
     }

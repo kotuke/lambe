@@ -54,8 +54,7 @@ nonisolated struct Model: Sendable {
 
     /// Выбранная модель, а если её файл пропал, любая из скачанных. На iOS вместо неё остаётся системный переводчик.
     static var current: Model? {
-        let id = try? String(contentsOf: choice, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        let chosen = all.first { $0.id == id }
+        let chosen = all.first { $0.id == chosenID }
         #if os(iOS)
         return chosen.flatMap { $0.isInstalled ? $0 : nil }
         #else
@@ -63,12 +62,28 @@ nonisolated struct Model: Sendable {
         #endif
     }
 
+    private static var chosenID: String? {
+        try? String(contentsOf: choice, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     func select() throws {
         try id.write(to: Self.choice, atomically: true, encoding: .utf8)
     }
 
     #if os(iOS)
-    static func selectSystem() { try? FileManager.default.removeItem(at: choice) }
+    private static let basicID = "apple-basic"
+
+    /// Выбрана ли обычная модель Apple. Без выбора переводят Foundation Models.
+    static var prefersBasic: Bool { chosenID == basicID }
+
+    static func selectSystem(basic: Bool = false) {
+        guard basic else {
+            try? FileManager.default.removeItem(at: choice)
+            return
+        }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? basicID.write(to: choice, atomically: true, encoding: .utf8)
+    }
 
     func delete() {
         Self.selectSystem()

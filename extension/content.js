@@ -10,6 +10,8 @@
   }
 
   const { serialize, parse } = globalThis.__lambeMarkup;
+  // На iPhone приложение называется по-русски, поэтому имя берём из манифеста.
+  const NAME = browser.runtime.getManifest().name;
   // Столько фраз модель ведёт одним пакетом на Mac, см. slotCount в Engine.swift.
   const CONCURRENCY = 6;
   const RESCAN_DELAY = 300;
@@ -517,9 +519,9 @@
     for (const unit of [...units]) if (!unit.applied) dissolve(unit);
     showProgress();
     showPanel({
-      model: 'Модель не скачана. Откройте приложение Lambe и скачайте её',
+      model: `Модель не скачана. Откройте приложение ${NAME} и скачайте её`,
       host: 'Chrome не подключён. Откройте приложение Lambe и нажмите «Подключить»',
-      language: 'Язык страницы не скачан. Откройте приложение Lambe и скачайте его',
+      language: `Язык страницы не скачан. Откройте приложение ${NAME} и скачайте его`,
       unsupported: 'Переводчик Apple не знает язык этой страницы',
     }[error?.error] ?? 'Не удалось перевести. Нажмите кнопку ещё раз', { timeout: 12000 });
   }
@@ -657,7 +659,7 @@
         <svg class="letter" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" transform="translate(4.48 4.25) scale(0.024)" d="M248 646C435 646 603 482 603 355C603 300 580 275 542 275C506 275 473 297 460 322C490 354 502 382 502 421C502 518 440 571 326 571C201 571 117 489 117 365C117 267 171 189 306 115L436 115C504 115 560 86 626 20L627 17C627 13 621 1 616 0C589 15 570 21 492 21L191 21C123 21 68 50 1 116L0 119C0 123 6 135 11 136C38 121 57 115 135 115L241 115L241 119C85 197 11 291 11 419C11 548 97 646 248 646Z"/></svg>
         <svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="10" pathLength="100"/></svg>
       </button>
-      <section aria-label="Lambe">
+      <section aria-label="${NAME}">
         <header>
           <svg class="ring" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9" pathLength="100"/></svg>
           <p role="status"></p>
@@ -709,7 +711,7 @@
 
   function say(text) {
     panel.message.textContent = text;
-    panel.fab.ariaLabel = `Lambe: ${text}`;
+    panel.fab.ariaLabel = `${NAME}: ${text}`;
   }
 
   /** Сообщение без управления показываем сразу, остальное на сенсорном экране ждёт нажатия круглой кнопки. */

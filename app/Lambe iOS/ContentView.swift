@@ -1,3 +1,4 @@
+import FoundationModels
 import SafariServices
 import SwiftUI
 import Translation
@@ -26,6 +27,7 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Form {
+                modelSection
                 languageSection
                 safariSection
                 trialSection
@@ -47,23 +49,48 @@ struct ContentView: View {
         }
     }
 
+    private var modelSection: some View {
+        Section {
+            Text(modelName)
+        } header: {
+            Text("Модель перевода")
+        } footer: {
+            Text("\(modelNote) Текст страниц не покидает устройство.")
+        }
+    }
+
+    private var modelName: String { AppleTranslator.usesIntelligence ? "Apple Intelligence" : "Обычная модель Apple" }
+
+    private var modelNote: String {
+        switch SystemLanguageModel.default.availability {
+        case .available: "Скачивать языки для неё не нужно."
+        case .unavailable(.modelNotReady): "Apple Intelligence ещё скачивается. Пока нужны скачанные языки."
+        case .unavailable(.appleIntelligenceNotEnabled): "Apple Intelligence выключена, поэтому нужны скачанные языки."
+        case .unavailable(.deviceNotEligible): "Apple Intelligence на этом устройстве не поддерживается, поэтому нужны скачанные языки."
+        default: "Для неё нужны скачанные языки."
+        }
+    }
+
     private var languageSection: some View {
         Section {
-            ForEach(languages.filter(\.installed)) { language in
-                Label(language.name, systemImage: "checkmark.circle.fill")
+            // С Apple Intelligence готовы сразу все языки: длинный список прячем.
+            DisclosureGroup("Готово языков: \(languages.count(where: \.installed))") {
+                ForEach(languages.filter(\.installed)) { Text($0.name) }
             }
-            Menu {
-                ForEach(languages.filter { !$0.installed }) { language in
-                    Button(language.name) { start(language.id) }
+            if languages.contains(where: { !$0.installed }) {
+                Menu {
+                    ForEach(languages.filter { !$0.installed }) { language in
+                        Button(language.name) { start(language.id) }
+                    }
+                } label: {
+                    Label("Скачать язык", systemImage: "arrow.down.circle")
                 }
-            } label: {
-                Label("Скачать язык", systemImage: "arrow.down.circle")
+                .disabled(download != nil)
             }
-            .disabled(download != nil || languages.allSatisfy(\.installed))
         } header: {
             Text("Языки страниц")
         } footer: {
-            Text(problem ?? "Переводит модель Apple на этом устройстве, текст страниц никуда не отправляется.")
+            if let problem { Text(problem) }
         }
     }
 
@@ -132,7 +159,7 @@ struct ContentView: View {
             do {
                 let text = try await AppleTranslator.translate(sample, page: Language.detect(sample)?.code ?? "en")
                 let seconds = (ContinuousClock.now - start) / .seconds(1)
-                result = "\(text)\n\(seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))) с"
+                result = "\(text)\n\(modelName), \(seconds.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru")))) с"
             } catch AppleTranslator.Failure.notInstalled {
                 result = "Сначала скачайте язык этого текста."
             } catch AppleTranslator.Failure.unsupported {

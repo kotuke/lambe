@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 import Translation
 
 /// Переводит системной моделью Apple. Своя модель на iOS в память расширения не помещается,
@@ -42,6 +43,11 @@ nonisolated enum AppleTranslator {
             .status(from: .init(identifier: code), to: .init(identifier: Language.target))
         #endif
     }
+
+    /// Переводит ли Apple Intelligence. Прямо система модель не называет, поэтому судим по документации:
+    /// highFidelity берёт Apple Intelligence, а без неё — обычную модель. Статусу скачанных языков верить нельзя:
+    /// на iPhone обычная модель переводила и с языком, который числился нескачанным.
+    static var usesIntelligence: Bool { SystemLanguageModel.default.isAvailable }
 
     private static func check(_ code: String) async throws {
         switch await status(code) {

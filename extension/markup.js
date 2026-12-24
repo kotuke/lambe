@@ -47,6 +47,9 @@ globalThis.__lambeMarkup = (() => {
     const core = { gaps: group.gaps.slice(from, to + 1), elements: group.elements.slice(from, to) };
     const out = tree(closeQuotes(reply.trim(), serialize(group)), core);
     if (!out || !repair(out, core)) return null;
+    // Пробел между значком с краю и текстом модель не видела.
+    out.texts[0] = core.gaps[0].match(/^\s*/)[0] + out.texts[0].trimStart();
+    out.texts.push(out.texts.pop().trimEnd() + core.gaps.at(-1).match(/\s*$/)[0]);
     const untouched = (element) => ({ element, texts: [''], elements: [] });
     return {
       texts: [...group.gaps.slice(0, from), ...out.texts, ...group.gaps.slice(to + 1)],

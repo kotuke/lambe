@@ -19,7 +19,7 @@ test('целые метки раскладываются по элементам
 test('значки по краям не отправляются модели и остаются на краях', () => {
   const group = { gaps: ['', ' ', ' Statements', ''], elements: [icon(1), code(2, 'for'), icon(3)] };
   assert.equal(serialize(group), '<t2>for</t2> Statements');
-  assert.equal(show(parse('Операторы <t2>for</t2>', group)), '{1:}Операторы {2:for}{3:}');
+  assert.equal(show(parse('Операторы <t2>for</t2>', group)), '{1:} Операторы {2:for}{3:}');
 });
 
 test('код без метки находится по тексту, обратные кавычки убираются', () => {

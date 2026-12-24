@@ -136,6 +136,8 @@ Qwen3.5-4B в эту память не помещается: при замере
 - `extension/explain.js` — значок у выделения и окно с объяснением.
 - `extension/auto.js` — запуск перевода на сайтах из списка автоперевода (`autoSites` в `storage.local`).
 - `extension/images/progress/` — положения кольца, 0–20. Число положений задано в `content.js` (`STEPS`).
+- `extension/phrases.js` — границы фраз: обёртки и переносы, которые расставили скрипты анимации и вёрстки, и код вне `<code>`.
+  Решает вид текста, а не разметка: слова и буквы в отдельных `<span>` собираются в одну фразу, метки получают только ссылки, выделения и код.
 - `extension/markup.js` — метки вложенных элементов и восстановление потерянных моделью.
 - `extension/background.js` — кнопка, кеш в памяти, связь с нативной частью.
 - `extension/chrome.js`, `chrome-manifest.json` — отличия Chrome: связь с программой `lambe-host` и рисунок кнопки. Остальной код общий.
@@ -177,7 +179,7 @@ xcodebuild -project app/Lambe.xcodeproj -scheme "Lambe iOS" -destination 'generi
 ## Проверка
 
 ```bash
-node --test test/markup.test.mjs test/store.test.mjs test/appcast.test.mjs
+node --test test/markup.test.mjs test/phrases.test.mjs test/store.test.mjs test/appcast.test.mjs
 ```
 
 Стенд загружает расширение в WebKit без Safari. Сборка:
@@ -195,6 +197,8 @@ python3 -m http.server 11999 --bind 127.0.0.1 -d test
 ```bash
 FAKE=ok build/harness "$PWD/extension" http://127.0.0.1:11999/page.html /tmp check
 ```
+
+`split` вместо `check` и `page-split.html` вместо `page.html` проверяет текст, который разбит на слова, буквы и строки.
 
 То же с `auto` вместо `check` проверяет автоперевод, а с `DELAY=0.7` ещё и кольцо на кнопке.
 

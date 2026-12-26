@@ -1,5 +1,5 @@
 // Снимок окна Lambe для README и сайта: настоящая страница настроек с заданным состоянием.
-// xcrun swift scripts/window-shot.swift "$PWD/app/Lambe/Resources/Base.lproj/Main.html" <файл.png> <light|dark> <версия>
+// xcrun swift scripts/window-shot.swift "$PWD/app/Lambe/Resources/Base.lproj/Main.html" <файл.png> <light|dark> <версия> [JSON с изменениями состояния]
 import AppKit
 import WebKit
 final class D: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
@@ -20,10 +20,13 @@ final class D: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         if let b = m.body as? [String: Any], b["action"] as? String == "height", let h = Double(b["height"] as! String) { win.setContentSize(NSSize(width: 460, height: h)) }
     }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
-        let state: [String: Any] = ["enabled": true, "russian": true, "version": CommandLine.arguments[4],
+        var state: [String: Any] = ["enabled": true, "russian": true, "version": CommandLine.arguments[4],
             "app": ["login": true, "dock": false, "updates": true], "busy": false, "memory": 68719476736,
             "models": [["id": "4b", "size": 2489909760, "installed": true, "selected": false, "resumable": false], ["id": "12b", "size": 7300794112, "installed": true, "selected": true, "resumable": false]],
-            "chrome": ["installed": true, "connected": true, "error": NSNull()]]
+            "chrome": ["installed": true, "connected": true, "folder": false, "error": NSNull()]]
+        if CommandLine.arguments.count > 5, let changes = try? JSONSerialization.jsonObject(with: Data(CommandLine.arguments[5].utf8)) as? [String: Any] {
+            state.merge(changes) { $1 }
+        }
         w.callAsyncJavaScript("render(state); await new Promise(r => setTimeout(r, 500)); fitWindow(); document.activeElement.blur()", arguments: ["state": state], in: nil, in: .page) { _ in
             self.win.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {

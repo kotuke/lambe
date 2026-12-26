@@ -59,13 +59,10 @@ Lambe — «язык, речь» на квенья. У Толкина пишет
 
 Safari: один раз включите Lambe в «Настройки → Расширения» (Settings → Extensions). Для объяснений и автоперевода разрешите доступ ко всем сайтам.
 
-Chrome: в окне приложения Lambe нажмите «Подключить», затем добавьте расширение:
+Chrome: в окне приложения Lambe нажмите «Подключить», затем установите расширение
+из [Chrome Web Store](https://chromewebstore.google.com/detail/llpehjgjnncoambjafileepbfaaikpog) и закрепите его: значок пазла справа от адреса.
 
-1. Откройте `chrome://extensions` и включите «Режим разработчика» (Developer mode).
-2. Перетащите на страницу папку `~/Library/Application Support/Lambe/Chrome`.
-3. Нажмите значок пазла справа от адреса и закрепите Lambe.
-
-После обновления Lambe откройте приложение, чтобы оно обновило эту папку, и нажмите ↻ у расширения в `chrome://extensions`.
+Если раньше вы добавляли расширение из папки `~/Library/Application Support/Lambe/Chrome`, после установки из магазина удалите старое в `chrome://extensions`.
 
 - Перевод: кнопка на панели или Option+Shift+T. Повторное нажатие возвращает оригинал.
   То же делает пункт «Показать оригинал» или «Показать перевод» в меню круглой кнопки.
@@ -142,7 +139,7 @@ Qwen3.5-4B в эту память не помещается: при замере
 - `extension/background.js` — кнопка, кеш в памяти, связь с нативной частью.
 - `extension/chrome.js`, `chrome-manifest.json` — отличия Chrome: связь с программой `lambe-host` и рисунок кнопки. Остальной код общий.
 - `app/Lambe Host/main.swift` — программа `lambe-host` внутри приложения. Chrome запускает её сам и закрывает после простоя.
-- `app/Lambe/ChromeSetup.swift` — подключение Chrome: папка с расширением и файл `com.kotuke.lambe.json` в `NativeMessagingHosts`.
+- `app/Lambe/ChromeSetup.swift` — подключение Chrome: файл `com.kotuke.lambe.json` в `NativeMessagingHosts` и ссылка на магазин. Папку, из которой расширение добавляли до 0.4.8, обновляет, пока её не удалят.
 - `app/Lambe Extension/Translator.swift` — определение языка и запросы к модели, деление длинных абзацев. Общий для Mac и iOS.
 - `app/Lambe Extension/Engine.swift` — загрузка модели и параллельная генерация. Общий для Mac и iOS, размеры буферов разные.
 - `app/Lambe Extension/Lambe.entitlements` — чтение папки с моделью. Доступа в сеть нет ни у расширения Safari, ни у `lambe-host`.

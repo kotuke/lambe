@@ -9,7 +9,7 @@
 
 [![Выпуск](https://img.shields.io/github/v/release/kotuke/lambe?label=%D0%B2%D1%8B%D0%BF%D1%83%D1%81%D0%BA&color=1f7a6b)](https://github.com/kotuke/lambe/releases/latest)
 ![macOS 15.4+ на Apple Silicon](https://img.shields.io/badge/macOS-15.4%2B-black?logo=apple)
-![Прототип для iOS 26.4+](https://img.shields.io/badge/iOS-26.4%2B%20%C2%B7%20%D0%BF%D1%80%D0%BE%D1%82%D0%BE%D1%82%D0%B8%D0%BF-black?logo=apple)
+[![iOS 26.4+](https://img.shields.io/badge/iOS-26.4%2B-black?logo=apple)](https://apps.apple.com/ru/app/id6851693175)
 ![Safari и Chrome](https://img.shields.io/badge/Safari%20%C2%B7%20Chrome-%D1%80%D0%B0%D1%81%D1%88%D0%B8%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-1f6feb)
 ![Модель TranslateGemma](https://img.shields.io/badge/TranslateGemma-4B%20%C2%B7%2012B-4b6bfb)
 ![Подписано Developer ID и заверено Apple](https://img.shields.io/badge/Developer%20ID-%D0%B7%D0%B0%D0%B2%D0%B5%D1%80%D0%B5%D0%BD%D0%BE%20Apple-555?logo=apple)
@@ -20,7 +20,7 @@
   <img src="docs/images/hero-light.webp" alt="Одна и та же статья, переведённая Lambe в браузере на Mac и в Safari на iPhone">
 </picture>
 
-[Скачать для Mac](https://github.com/kotuke/lambe/releases/latest) · [Сайт](https://kotuke.ru/lambe/) · [Собрать для iPhone](#iphone) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
+[Скачать для Mac](https://github.com/kotuke/lambe/releases/latest) · [Скачать для iPhone](https://apps.apple.com/ru/app/id6851693175) · [Сайт](https://kotuke.ru/lambe/) · [Вопросы и ошибки](https://github.com/kotuke/lambe/issues)
 
 </div>
 
@@ -32,14 +32,14 @@
 - **Объяснения.** Выделите слово или фразу и нажмите значок с вопросом. Пока только на Mac.
 - **Автоперевод.** Включается отдельно для каждого сайта.
 - **Две модели на Mac.** 4B быстрее, 12B реже ошибается в смысле.
-- **iPhone.** Прототип для Safari: TranslateGemma 4B или модели Apple.
+- **iPhone.** В Safari страницы переводит TranslateGemma 4B или одна из моделей Apple.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-dark.webp">
   <img src="docs/images/mac-light.webp" alt="Страница на английском, её перевод и объяснение выделенных слов">
 </picture>
 
-## Установка
+## Установка на Mac
 
 Нужны Mac с Apple Silicon и macOS 15.4 или новее.
 
@@ -55,7 +55,7 @@ Lambe живёт в строке меню. Внизу её окна можно �
 
 Lambe — «язык, речь» на квенья. У Толкина пишется Lambë и читается «ла́мбэ».
 
-## Работа
+## Работа на Mac
 
 Safari: один раз включите Lambe в «Настройки → Расширения» (Settings → Extensions). Для объяснений и автоперевода разрешите доступ ко всем сайтам.
 
@@ -84,8 +84,15 @@ Chrome: в окне приложения Lambe нажмите «Подключи
   <img src="docs/images/iphone-light.webp" alt="Lambe на iPhone: переведённая страница, меню круглой кнопки и выбор модели">
 </picture>
 
-Прототип, в App Store его нет. Нужны iOS 26.4 или новее. Переводит системный переводчик Apple
-или TranslateGemma 4B, обе модели работают на самом устройстве. Объяснений на iOS пока нет.
+Нужна iOS 26.4 или новее. Все модели переводят на самом iPhone. Объяснений на iOS пока нет.
+
+1. [Скачайте Ламбе в App Store](https://apps.apple.com/ru/app/id6851693175) и выберите модель. Если приложение предложит скачать модель или языки, сделайте это.
+2. В настройках Safari включите расширение «Ламбе» и разрешите ему доступ к сайтам.
+3. Откройте страницу в Safari, нажмите кнопку меню рядом с адресом и выберите «Ламбе».
+
+Круглая кнопка на странице та же, что на Mac, только крупнее.
+
+### Выбор модели на iPhone
 
 TranslateGemma 4B скачивают в приложении, 2,5 ГБ. Apple Intelligence и языки ей не нужны, переводит она точнее, но медленнее.
 Предлагаем её на iPhone с 8 ГБ памяти и больше. Расширению Safari система даёт около 179 МБ, поэтому буферы
@@ -98,16 +105,7 @@ Qwen3.5-4B в эту память не помещается: при замере
 неактивна, а если устройство его не поддерживает, её нет, и система берёт обычную.
 Прямо она модель не называет: Lambe судит по доступности Apple Intelligence.
 
-1. Войдите в свой Apple Account в Xcode → Settings → Accounts: общую папку `group.com.kotuke.lambe` Xcode регистрирует в нём.
-   Затем откройте `app/Lambe.xcodeproj`, выберите схему Lambe iOS и свой iPhone, нажмите Run.
-2. Скачайте TranslateGemma 4B или, если в приложении есть строка «Скачанные языки», нужные языки. Затем включите расширение в настройках Safari.
-3. На странице нажмите кнопку меню у адреса и выберите Ламбе: так приложение и расширение называются на iPhone.
-
-Круглая кнопка на странице та же, что на Mac, только крупнее.
-
-В симуляторе не работают ни переводчик Apple, ни llama.cpp: там латиница заменяется кириллицей, чтобы проверять всё остальное.
-
-## Модель
+## Модель на Mac
 
 Модель выбирают и скачивают в окне приложения Lambe. Новый выбор действует со следующего перевода.
 
@@ -160,12 +158,21 @@ Qwen3.5-4B в эту память не помещается: при замере
 
 ## Сборка
 
+### macOS
+
 ```bash
 xcodebuild -project app/Lambe.xcodeproj -scheme Lambe -configuration Release -derivedDataPath build build
 ```
 
 Эта команда и запуск из Xcode регистрируют в системе вторую копию расширения. Когда она исчезнет, Safari может стереть
 разрешения и данные установленной Lambe. `scripts/release.sh` собирает без этого.
+
+### iOS
+
+Войдите в свой Apple Account в Xcode → Settings → Accounts: общую папку `group.com.kotuke.lambe` Xcode регистрирует в нём.
+Затем откройте `app/Lambe.xcodeproj`, выберите схему Lambe iOS и свой iPhone, нажмите Run.
+
+В симуляторе не работают ни переводчик Apple, ни llama.cpp: там латиница заменяется кириллицей, чтобы проверять всё остальное.
 
 Сборка для iOS без подписи:
 

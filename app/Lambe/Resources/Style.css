@@ -46,9 +46,6 @@ button.primary:active { background: #165a4f; }
 .progress { display: flex; flex: 0 0 100%; align-items: center; gap: 10px; margin-top: 6px; color: var(--quiet); font-variant-numeric: tabular-nums; }
 progress { flex: 1; min-width: 60px; accent-color: var(--accent); }
 
-details { flex: 0 0 100%; margin-top: 6px; }
-summary { width: fit-content; color: var(--accent); }
-ol { margin: 4px 0 0; padding-left: 20px; }
-li + li { margin-top: 3px; }
-li button { display: block; margin: 4px 0 6px; }
+#chrome-guide { flex: 0 0 100%; margin-top: 3px; text-wrap: pretty; }
+#chrome-guide button { margin: 6px 4px 0 0; }
 code { font: 12px ui-monospace, monospace; -webkit-user-select: text; cursor: text; }

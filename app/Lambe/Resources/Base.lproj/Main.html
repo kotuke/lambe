@@ -61,18 +61,12 @@
                     <button id="chrome-connect" data-post="chrome-connect" aria-label="Подключить Chrome" hidden>Подключить</button>
                     <button id="chrome-disconnect" data-post="chrome-disconnect" aria-label="Отключить Chrome" hidden>Отключить</button>
                 </div>
-                <details id="chrome-guide" hidden>
-                    <summary>Как добавить расширение в Chrome</summary>
-                    <ol>
-                        <li>Откройте в Chrome адрес <code>chrome://extensions</code></li>
-                        <li>Включите <span id="developer-mode"></span> справа вверху</li>
-                        <li>
-                            Перетащите на эту страницу папку Chrome
-                            <button data-post="chrome-folder">Показать папку</button>
-                        </li>
-                        <li>Закрепите Lambe: значок пазла справа от адреса</li>
-                    </ol>
-                </details>
+                <div id="chrome-guide" hidden>
+                    <p id="chrome-install">Установите расширение, если его ещё нет, и закрепите: значок пазла справа от адреса.</p>
+                    <p id="chrome-move">Раньше вы добавляли расширение из папки. Установите его из магазина: оттуда оно обновляется само. Потом удалите старое на странице <code>chrome://extensions</code> и папку.</p>
+                    <button id="chrome-store" data-post="chrome-store">Открыть Chrome Web Store</button>
+                    <button id="chrome-remove-folder" data-post="chrome-remove-folder">Удалить папку</button>
+                </div>
             </div>
         </div>
     </section>

@@ -19,7 +19,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         webView.configuration.userContentController.add(self, name: "controller")
         webView.loadFileURL(Bundle.main.url(forResource: "Main", withExtension: "html")!, allowingReadAccessTo: Bundle.main.resourceURL!)
         downloader.onChange = { [weak self] in self?.render() }
-        // После обновления приложения папка расширения и путь к программе должны обновиться вместе с ним.
+        // После обновления приложения путь к программе и прежняя папка расширения должны обновиться вместе с ним.
         if ChromeSetup.isConnected { try? ChromeSetup.connect() }
         // Расширение включают в Safari, поэтому состояние проверяем при каждом возвращении в окно.
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: NSApplication.didBecomeActiveNotification, object: nil)
@@ -72,6 +72,7 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
             "chrome": [
                 "installed": ChromeSetup.isInstalled,
                 "connected": ChromeSetup.isConnected,
+                "folder": ChromeSetup.hasFolder,
                 "error": chromeError as Any? ?? NSNull(),
             ],
         ]
@@ -105,9 +106,12 @@ class ViewController: NSViewController, WKNavigationDelegate, WKScriptMessageHan
         case "chrome-connect":
             chromeError = (try? ChromeSetup.connect()) == nil ? "Не удалось подключить Chrome. Попробуйте ещё раз." : nil
             render()
-            if chromeError == nil { NSWorkspace.shared.activateFileViewerSelecting([ChromeSetup.folder]) }
-        case "chrome-folder":
-            NSWorkspace.shared.activateFileViewerSelecting([ChromeSetup.folder])
+            if chromeError == nil { ChromeSetup.openStore() }
+        case "chrome-store":
+            ChromeSetup.openStore()
+        case "chrome-remove-folder":
+            chromeError = (try? ChromeSetup.removeFolder()) == nil ? "Не удалось удалить папку. Попробуйте ещё раз." : nil
+            render()
         case "chrome-disconnect":
             chromeError = (try? ChromeSetup.disconnect()) == nil ? "Не удалось отключить Chrome. Попробуйте ещё раз." : nil
             render()

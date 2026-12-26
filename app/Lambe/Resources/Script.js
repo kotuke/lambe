@@ -9,14 +9,14 @@ function summary({ models, enabled, chrome }) {
     const loading = models.some((model) => model.phase);
     const model = models.some((model) => model.installed);
     if (model && enabled) return ['Всё готово', 'Кнопка Lambe на панели браузера переводит страницу. Чтобы узнать, что значит слово, выделите его и нажмите значок с вопросом.'];
-    // Добавлено ли расширение в Chrome, приложение узнать не может.
-    if (model && chrome.connected) return ['Осталось проверить Chrome', 'Если расширение добавлено, нажмите кнопку Lambe на панели браузера, и страница переведётся. Если нет, добавьте его по шагам ниже.'];
+    // Установлено ли расширение в Chrome, приложение узнать не может.
+    if (model && chrome.connected) return ['Осталось проверить Chrome', 'Если расширение установлено, нажмите кнопку Lambe на панели браузера, и страница переведётся. Если нет, установите его из Chrome Web Store.'];
     const browsers = chrome.installed ? 'Safari или Chrome' : 'Safari';
     if (model) return ['Остался один шаг', `Включите Lambe в ${browsers}.`];
     if (loading) return ['Модель скачивается', enabled ? 'Когда она скачается, можно будет переводить.'
-        : chrome.connected ? 'Пока добавьте расширение в Chrome по шагам ниже.' : `Пока включите Lambe в ${browsers}.`];
+        : chrome.connected ? 'Пока установите расширение для Chrome.' : `Пока включите Lambe в ${browsers}.`];
     if (enabled) return ['Остался один шаг', 'Скачайте модель перевода.'];
-    if (chrome.connected) return ['Скачайте модель перевода', 'И проверьте, что расширение добавлено в Chrome.'];
+    if (chrome.connected) return ['Скачайте модель перевода', 'И проверьте, что расширение установлено в Chrome.'];
     return ['Осталось два шага', `Lambe переводит страницы прямо на Mac, текст не уходит в интернет. Скачайте модель перевода и включите Lambe в ${browsers}.`];
 }
 
@@ -25,29 +25,28 @@ function setText(node, value) {
     if (node.textContent !== value) node.textContent = value;
 }
 
-let connected;
-
 function renderChrome(chrome) {
     const show = (id, visible) => { document.getElementById(id).hidden = !visible; };
     const status = document.getElementById('chrome');
     status.classList.toggle('error', Boolean(chrome.error));
     setText(status, chrome.error
-        ?? (chrome.connected ? 'Lambe подключена. Добавьте расширение, если его ещё нет.' : chrome.installed ? 'Не подключён.' : 'Не установлен на этом Mac.'));
+        ?? (chrome.connected ? 'Lambe подключена.' : chrome.installed ? 'Не подключён.' : 'Не установлен на этом Mac.'));
     const focused = document.activeElement?.id;
-    show('chrome-guide', chrome.connected);
+    show('chrome-guide', chrome.connected && chrome.installed);
+    show('chrome-install', !chrome.folder);
+    show('chrome-move', chrome.folder);
+    show('chrome-remove-folder', chrome.folder);
     show('chrome-connect', chrome.installed && !chrome.connected);
     show('chrome-disconnect', chrome.connected);
     // Нажатая кнопка скрылась. Без переноса фокуса обход с клавиатуры начался бы сначала.
     if (focused === 'chrome-disconnect' && !chrome.connected) document.getElementById('chrome-connect').focus();
-    if (focused === 'chrome-connect' && chrome.connected) document.getElementById('chrome-disconnect').focus();
-    // Сразу после подключения шаги нужны, потом только мешают.
-    if (connected === false && chrome.connected) document.getElementById('chrome-guide').open = true;
-    connected = chrome.connected;
+    if (focused === 'chrome-connect' && chrome.connected) document.getElementById('chrome-store').focus();
+    if (focused === 'chrome-remove-folder' && !chrome.folder && chrome.connected) document.getElementById('chrome-store').focus();
 }
 
 let height = 0;
 
-/** Шаги для Chrome и ошибки меняют высоту содержимого, окно подстраивается под неё. */
+/** Подсказки для Chrome и ошибки меняют высоту содержимого, окно подстраивается под неё. */
 function fitWindow() {
     const needed = Math.ceil(document.body.getBoundingClientRect().height);
     if (needed === height) return;
@@ -64,7 +63,6 @@ function render(state) {
     const path = state.russian ? 'Настройки\u00a0→\u00a0Расширения' : 'Settings\u00a0→\u00a0Extensions';
     setText(document.getElementById('safari'), state.enabled ? 'Расширение включено.' : `Включите Lambe: ${path}.`);
     document.getElementById('access').hidden = !state.enabled;
-    document.getElementById('developer-mode').textContent = state.russian ? '«Режим разработчика»' : 'Developer mode';
     renderChrome(state.chrome);
 
     const first = !state.models.some((model) => model.installed);
@@ -127,7 +125,6 @@ function renderAction(box, model, action, { name, disabled, primary }) {
 for (const button of document.querySelectorAll('[data-post]')) {
     button.addEventListener('click', () => post(button.dataset.post));
 }
-document.getElementById('chrome-guide').addEventListener('toggle', fitWindow);
 for (const radio of document.querySelectorAll('.model input')) {
     radio.addEventListener('change', () => post('select', radio.closest('.model').dataset.id));
 }

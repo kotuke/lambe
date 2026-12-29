@@ -1,6 +1,6 @@
 import AppKit
 
-// Использование: harness <расширение> <страница> <папка для снимков> [check | auto | split]
+// Использование: harness <расширение> <страница> <папка для снимков> [check | auto | split] или harness memory
 let args = CommandLine.arguments
 if let mode = ProcessInfo.processInfo.environment["FAKE"] { 
     // DELAY — секунды на один запрос: без задержки не видно, как идёт перевод.
@@ -181,6 +181,64 @@ func fake(_ text: String, mode: String) -> String {
     h.printErrors()
     print(failed == 0 ? "Все проверки прошли" : "Не прошло: \(failed)")
     return failed == 0 ? 0 : 1
+}
+
+/// Проверяем реальное отображение файла, а не флаг движка или память уже завершённого процесса.
+func checkMemory() async throws {
+    guard let model = Model.current else { throw Engine.Failure.missing }
+    @Sendable func check(_ stage: String, loaded: Bool = false) throws {
+        let command = Process(), pipe = Pipe()
+        command.executableURL = URL(fileURLWithPath: "/usr/bin/vmmap")
+        command.arguments = [String(getpid())]
+        command.standardOutput = pipe
+        try command.run()
+        let map = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        command.waitUntilExit()
+        guard command.terminationStatus == 0,
+              let size = map.split(separator: "\n").first(where: { $0.hasPrefix("Physical footprint:") }),
+              map.contains(model.file) == loaded else { print("FAIL", stage); exit(1) }
+        print("ok  ", stage, size)
+    }
+
+    let text = "The rain has finally stopped."
+    _ = await Translator.handle(["action": "detect", "text": text])
+    try check("определение языка")
+    let generate = Translator.generate
+    Translator.generate = { head, text, urgent in
+        let result = try await generate(head, text, urgent)
+        try check("внутри запроса", loaded: true)
+        return result
+    }
+    for action in ["translate", "explain"] {
+        let reply = await Translator.handle(["action": action, "text": text])
+        guard reply["text"] != nil else { print("FAIL", reply); exit(1) }
+        try check("после \(action)")
+    }
+    Translator.generate = generate
+    async let first = Translator.handle(["action": "translate", "text": text])
+    async let second = Translator.handle(["action": "translate", "text": "Good morning!"])
+    let replies = await [first, second]
+    guard replies.allSatisfy({ $0["text"] != nil }) else { print("FAIL", replies); exit(1) }
+    try check("после параллельных переводов")
+
+    // Отмена между генерацией и ответом не должна пропустить очистку.
+    Translator.generate = { head, text, urgent in
+        let result = try await generate(head, text, urgent)
+        withUnsafeCurrentTask { $0?.cancel() }
+        try Task.checkCancellation()
+        return result
+    }
+    let reply = await Task { await Translator.handle(["action": "translate", "text": text]) }.value
+    guard reply["error"] != nil else { print("FAIL", reply); exit(1) }
+    try check("после отмены")
+}
+
+if args.dropFirst().first == "memory" {
+    Task {
+        do { try await checkMemory(); exit(0) }
+        catch { print("FAIL", error); exit(1) }
+    }
+    dispatchMain()
 }
 
 let app = NSApplication.shared

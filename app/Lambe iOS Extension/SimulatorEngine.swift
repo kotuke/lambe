@@ -8,6 +8,8 @@ nonisolated final class Engine: Sendable {
 
     enum Failure: Error { case missing, broken, tooLong }
 
+    func withRequest<T>(_ body: () async -> T) async -> T { await body() }
+
     func generate(head: String, text: String, urgent: Bool = false) async throws -> String {
         try await Task.sleep(for: .milliseconds(300))
         return AppleTranslator.imitate(text)

@@ -15,19 +15,23 @@ nonisolated enum Translator {
         case "detect":
             return ["lang": Language.detect(text)?.code ?? "", "model": Model.current?.id ?? ""]
         case "translate":
-            return await translate(
-                text,
-                pageLanguage: message["lang"] as? String ?? "en",
-                title: message["title"] as? String ?? "",
-                numbered: message["retry"] as? Bool ?? false
-            )
+            return await Engine.shared.withRequest {
+                await translate(
+                    text,
+                    pageLanguage: message["lang"] as? String ?? "en",
+                    title: message["title"] as? String ?? "",
+                    numbered: message["retry"] as? Bool ?? false
+                )
+            }
         case "explain":
-            return await explain(
-                text,
-                context: message["context"] as? String ?? "",
-                original: message["original"] as? String ?? "",
-                title: message["title"] as? String ?? ""
-            )
+            return await Engine.shared.withRequest {
+                await explain(
+                    text,
+                    context: message["context"] as? String ?? "",
+                    original: message["original"] as? String ?? "",
+                    title: message["title"] as? String ?? ""
+                )
+            }
         default:
             return ["error": "other", "detail": "Неизвестное действие"]
         }

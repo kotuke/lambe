@@ -75,7 +75,9 @@ Chrome: в окне приложения Lambe нажмите «Подключи
   Выключить: тот же переключатель, он виден и после возврата к оригиналу.
 - Объяснение: выделите от 2 до 200 символов и нажмите значок с вопросом. Закрыть — кнопка ×, Esc или щелчок мимо.
 
-Модель загружается при первом запросе и выгружается через 30 секунд простоя.
+Модель загружается только для перевода или объяснения. Параллельные запросы используют одну модель.
+Перед последним ответом расширение освобождает память модели, даже если вкладка остаётся открытой.
+Для определения языка и показа готового перевода из кеша модель не нужна.
 
 ## iPhone
 
@@ -191,6 +193,9 @@ node --test test/markup.test.mjs test/phrases.test.mjs test/store.test.mjs test/
 ```bash
 F=vendor/llama.xcframework/macos-arm64_x86_64; mkdir -p build; xcrun swiftc -O -swift-version 5 -F $F -framework llama -Xlinker -rpath -Xlinker "$PWD/$F" app/Shared/Model.swift app/Shared/Language.swift "app/Lambe Extension/Translator.swift" "app/Lambe Extension/Engine.swift" test/harness.swift test/main.swift -o build/harness
 ```
+
+С установленной моделью `build/harness memory` проверяет через `vmmap`, что файл модели открыт во время генерации
+и выгружен к моменту ответа, в том числе после параллельных запросов и отмены. Веб-сервер для этой проверки не нужен.
 
 Страницу нужно отдавать по HTTP: к `file://` расширения доступа не имеют.
 

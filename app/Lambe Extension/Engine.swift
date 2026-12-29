@@ -3,7 +3,7 @@ import Foundation
 import llama
 
 /// Держит модель в памяти процесса расширения и ведёт несколько запросов одним пакетом.
-/// Отдельный сервер не нужен: модель загружается при первом запросе и выгружается после простоя.
+/// Загружает модель только для генерации, выгружает до отправки последнего ответа браузеру.
 nonisolated final class Engine: @unchecked Sendable {
     static let shared = Engine()
 
@@ -63,10 +63,10 @@ nonisolated final class Engine: @unchecked Sendable {
     private static let growth = 4
     private static let shortest = 160
     #endif
-    /// Страница переводится целиком, поэтому после неё модель обычно уже не нужна, а загружается она быстро.
-    private static let idleTimeout: TimeInterval = 30
 
     private let condition = NSCondition()
+    private var requests = 0
+    private var waitingForUnload: [CheckedContinuation<Void, Never>] = []
     private var queue: [Job] = []
     private var stopping = false
     private let stopped = DispatchSemaphore(value: 0)
@@ -87,9 +87,30 @@ nonisolated final class Engine: @unchecked Sendable {
         thread.start()
     }
 
+    /// Один запрос может потребовать повторной генерации или деления текста на части.
+    /// Параллельные запросы делят модель, а последний ждёт её выгрузки на рабочем потоке:
+    /// после completeRequest Safari может приостановить расширение вместе с его таймерами.
+    func withRequest<T>(_ body: () async -> T) async -> T {
+        condition.withLock { requests += 1 }
+        let result = await body()
+        await withCheckedContinuation { continuation in
+            condition.withLock {
+                requests -= 1
+                if requests == 0 {
+                    waitingForUnload.append(continuation)
+                    condition.signal()
+                } else {
+                    continuation.resume()
+                }
+            }
+        }
+        return result
+    }
+
     /// `head` — общая часть запроса, `text` — его собственная. `urgent` ставит запрос первым в очередь.
     func generate(head: String, text: String, urgent: Bool = false) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
+        try Task.checkCancellation()
+        return try await withCheckedThrowingContinuation { continuation in
             let job = Job(head: "<start_of_turn>user\n" + head, text: Self.plain(text) + "<end_of_turn>\n<start_of_turn>model\n", done: continuation)
             condition.withLock {
                 queue.insert(job, at: urgent ? 0 : queue.count)
@@ -116,17 +137,23 @@ nonisolated final class Engine: @unchecked Sendable {
     private func run() {
         while true {
             condition.lock()
-            while queue.isEmpty, slots.isEmpty, !stopping {
-                if model == nil { condition.wait() }
-                else if !condition.wait(until: Date(timeIntervalSinceNow: Self.idleTimeout)) { unload() }
+            while queue.isEmpty, slots.isEmpty, waitingForUnload.isEmpty, !stopping {
+                condition.wait()
             }
             let stopping = stopping
+            let replies = waitingForUnload
+            waitingForUnload = []
+            let hasWork = !queue.isEmpty || !slots.isEmpty
+            let idle = requests == 0 && !hasWork
             condition.unlock()
+
+            if stopping || idle { unload() }
+            for reply in replies { reply.resume() }
             if stopping {
-                unload()
                 stopped.signal()
                 return
             }
+            if !hasWork { continue }
 
             do {
                 // Другую модель берём, когда прежняя допишет начатое.
@@ -169,6 +196,7 @@ nonisolated final class Engine: @unchecked Sendable {
         context = llama_init_from_model(model, params)
         guard let context else { throw Failure.broken }
         batch = llama_batch_ext_init(context)
+        guard batch != nil else { throw Failure.broken }
         _ = Self.cleanup
     }
 
@@ -183,6 +211,7 @@ nonisolated final class Engine: @unchecked Sendable {
         if let context { llama_free(context) }
         if let model { llama_model_free(model) }
         (batch, context, model) = (nil, nil, nil)
+        loaded = ""
         heads = []
     }
 

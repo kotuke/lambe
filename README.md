@@ -4,8 +4,8 @@
 
 # Lambe
 
-**Переводит страницы на русский прямо на Mac и iPhone.**<br>
-Расширение для Safari и Chrome с локальной моделью: текст страницы не уходит в интернет.
+**Перевод веб-страниц на русский прямо на Mac и iPhone.**<br>
+Работает как расширение для Safari и Chrome с локальной моделью: текст страницы не уходит в интернет.
 
 [![Выпуск](https://img.shields.io/github/v/release/kotuke/lambe?label=%D0%B2%D1%8B%D0%BF%D1%83%D1%81%D0%BA&color=1f7a6b)](https://github.com/kotuke/lambe/releases/latest)
 ![macOS 15.4+ на Apple Silicon](https://img.shields.io/badge/macOS-15.4%2B-black?logo=apple)
